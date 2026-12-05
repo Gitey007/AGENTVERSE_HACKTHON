@@ -32,6 +32,29 @@
 
             <button type="submit" class="btn btn-primary btn-block">Sign In to Dashboard</button>
         </form>
+
+        {% if show_demo_credentials %}
+        <div style="margin-top: 1.25rem; padding: 0.9rem 1rem; background: #FDF9F0; border: 1px dashed #D4AF37; border-radius: 6px; font-size: 0.85rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px;">
+                <strong style="color: #8A6D1B;">Demo Organizer Credentials</strong>
+                <button type="button" id="btn-fill-demo" class="btn-sm btn-outline" style="padding: 3px 10px; font-size: 0.78rem; cursor: pointer;">
+                    Fill Credentials
+                </button>
+            </div>
+            <div style="color: var(--text-secondary); line-height: 1.6;">
+                <div>Username: <code id="demo-username-val">{{ demo_username }}</code></div>
+                <div>Password: <code id="demo-password-val">{{ demo_password }}</code></div>
+            </div>
+        </div>
+        <script>
+        document.getElementById('btn-fill-demo')?.addEventListener('click', function () {
+            var u = document.getElementById('id_username');
+            var p = document.getElementById('id_password');
+            if (u) u.value = document.getElementById('demo-username-val').innerText;
+            if (p) p.value = document.getElementById('demo-password-val').innerText;
+        });
+        </script>
+        {% endif %}
     </div>
 </div>
 {% endblock %}

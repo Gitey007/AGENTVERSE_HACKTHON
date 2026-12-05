@@ -1005,4 +1005,20 @@ class CertificateAgentMasterTests(TestCase):
         cert = Certificate.objects.get(participant_name='Email Typo User')
         self.assertEqual(cert.email, '')
 
+    def test_login_page_shows_demo_credentials_only_when_enabled(self):
+        """Login box shows demo credentials when SHOW_DEMO_CREDENTIALS is True and hides them when False."""
+        from django.test import override_settings
+
+        with override_settings(SHOW_DEMO_CREDENTIALS=True, ADMIN_SEED_USERNAME='admin', ADMIN_SEED_PASSWORD='demo_pass_visible'):
+            resp_show = self.client.get('/login/')
+            self.assertEqual(resp_show.status_code, 200)
+            self.assertContains(resp_show, 'Demo Organizer Credentials')
+            self.assertContains(resp_show, 'demo_pass_visible')
+
+        with override_settings(SHOW_DEMO_CREDENTIALS=False, ADMIN_SEED_USERNAME='admin', ADMIN_SEED_PASSWORD='secret_prod_password'):
+            resp_hide = self.client.get('/login/')
+            self.assertEqual(resp_hide.status_code, 200)
+            self.assertNotContains(resp_hide, 'Demo Organizer Credentials')
+            self.assertNotContains(resp_hide, 'secret_prod_password')
+
 

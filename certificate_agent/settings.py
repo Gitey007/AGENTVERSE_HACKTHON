@@ -40,6 +40,7 @@ HMAC_SECRET_KEY = os.getenv('HMAC_SECRET_KEY', DEV_KEYS[1])
 # Admin Bootstrap Credentials
 ADMIN_SEED_USERNAME = os.getenv('ADMIN_SEED_USERNAME', 'admin')
 ADMIN_SEED_PASSWORD = os.getenv('ADMIN_SEED_PASSWORD', DEV_KEYS[2])
+SHOW_DEMO_CREDENTIALS = os.getenv('SHOW_DEMO_CREDENTIALS', 'True' if DEBUG else 'False').lower() in ('true', '1', 't')
 
 # Rendering Engine Toggle (1 = Playwright/ffmpeg enabled; 0 = serve pre-rendered bundle only)
 RENDER_ENABLED = os.getenv('RENDER_ENABLED', '1' if DEBUG else '0').lower() in ('1', 'true', 't')
