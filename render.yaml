@@ -1,0 +1,43 @@
+databases:
+  - name: certificate-agent-db
+    plan: free
+
+services:
+  - type: web
+    name: hackindia-certificate-agent
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
+    startCommand: python manage.py migrate --noinput && python seed_dev_data.py && gunicorn certificate_agent.wsgi:application --workers 1 --threads 4 --timeout 120
+    healthCheckPath: /healthz/
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11.9"
+      - key: DEBUG
+        value: "False"
+      - key: RENDER_ENABLED
+        value: "0"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: SHOW_DEMO_CREDENTIALS
+        value: "True"
+      - key: SECRET_KEY
+        generateValue: true
+      - key: HMAC_SECRET_KEY
+        generateValue: true
+      - key: ADMIN_SEED_USERNAME
+        value: "admin"
+      - key: ADMIN_SEED_PASSWORD
+        value: "admin123"
+      - key: ALLOWED_HOSTS
+        value: ".onrender.com"
+      - key: CSRF_TRUSTED_ORIGINS
+        value: "https://*.onrender.com"
+      - key: SITE_URL
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: DATABASE_URL
+        fromDatabase:
+          name: certificate-agent-db
+          property: connectionString
