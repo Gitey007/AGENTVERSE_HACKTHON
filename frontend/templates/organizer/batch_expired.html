@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}Import Batch Expired — The Certificate Agent{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 720px; margin-top: 40px; margin-bottom: 60px;">
+    <div class="card" style="padding: 36px 32px; text-align: center; border-top: 4px solid #E65100;">
+        <div style="font-size: 3rem; margin-bottom: 12px;">⏳</div>
+        <h2 style="margin: 0 0 10px; color: var(--text-primary);">CSV Import Batch Expired or Archived</h2>
+        <p style="color: var(--text-secondary); font-size: 1rem; line-height: 1.6; margin: 0 auto 20px; max-width: 540px;">
+            {% if batch %}
+                For security and database integrity, unconfirmed CSV import batches remain valid for <strong>24 hours</strong>.
+                Batch #{{ batch.id }} (Event: <em>{{ batch.event.name }}</em>) was created on {{ batch.created_at|date:"M d, Y H:i" }} and has expired.
+            {% else %}
+                This CSV import batch (ID #{{ missing_id|default:"-" }}) no longer exists, has expired, or was archived.
+                Unconfirmed preview data is safely cleared to maintain strict database integrity.
+            {% endif %}
+        </p>
+
+        <div style="background: #FBF8F2; border: 1px solid #E8DFCE; padding: 16px; border-radius: 6px; margin-bottom: 26px; text-align: left; font-size: 0.88rem; color: #5C5242;">
+            <strong>🔒 Data Hygiene Guarantee:</strong>
+            <ul style="margin: 6px 0 0; padding-left: 20px;">
+                <li>No duplicate or stale certificates were created.</li>
+                <li>Participant emails were never leaked or exposed.</li>
+                <li>You can start a fresh CSV import in seconds with the latest data.</li>
+            </ul>
+        </div>
+
+        <div style="display: flex; gap: 14px; justify-content: center; flex-wrap: wrap;">
+            <a href="{% url 'csv_upload' %}" class="btn btn-primary" style="padding: 10px 24px;">
+                🚀 Upload New CSV File
+            </a>
+            <a href="{% url 'organizer_dashboard' %}" class="btn btn-outline" style="padding: 10px 20px;">
+                &larr; Return to Dashboard
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

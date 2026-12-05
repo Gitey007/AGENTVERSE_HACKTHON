@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}500 — Server Error — The Certificate Agent{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 640px; margin: 60px auto; text-align: center;">
+    <div class="card" style="padding: 48px 32px; background: #FAF6EE; border: 2px solid #D8C7A5; box-shadow: 0 10px 30px rgba(44,36,24,0.08);">
+        <div style="font-size: 3.5rem; margin-bottom: 12px;">⚙️</div>
+        <span class="badge" style="background: rgba(183, 28, 28, 0.12); color: #B71C1C; border: 1px solid #FFCDD2; font-size: 0.85rem; letter-spacing: 1px;">
+            ERROR 500 · INTERNAL SERVER ERROR
+        </span>
+        <h1 style="font-family: var(--font-serif, 'Cinzel', serif); color: #2C2418; margin: 16px 0 8px; font-size: 1.8rem;">
+            Something Went Wrong
+        </h1>
+        <p style="color: #6B5E4D; font-size: 0.95rem; line-height: 1.6; margin-bottom: 28px;">
+            The server encountered an unexpected error while processing your request. The incident has been recorded. Please try again shortly.
+        </p>
+        <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+            <a href="{% url 'organizer_dashboard' %}" class="btn btn-primary" style="padding: 10px 22px;">
+                ← Return to Hub
+            </a>
+            <a href="{% url 'public_verify_lookup' %}" class="btn btn-outline" style="padding: 10px 22px;">
+                Verify Certificate
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

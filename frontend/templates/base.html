@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}The Certificate Agent — HackIndia 2026{% endblock %}</title>
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+    <link rel="alternate icon" href="/static/favicon.svg">
+    <!-- Google Fonts: Elegant Serif (Cinzel / Playfair) + Clean Sans (Inter) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/base.css">
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="{% block body_class %}page-default{% endblock %}">
+    <header class="navbar">
+        <div class="nav-container">
+            <a href="{% url 'organizer_dashboard' %}" class="brand-logo">
+                <span class="brand-badge">HI26</span>
+                <span class="brand-title">The Certificate Agent</span>
+            </a>
+            <nav class="nav-links">
+                <a href="{% url 'public_verify_lookup' %}" class="nav-link">Verify ID</a>
+                {% if user.is_authenticated %}
+                    <a href="{% url 'organizer_dashboard' %}" class="nav-link">Organizer Hub</a>
+                    <span class="user-pill">Organizer: {{ user.username }}</span>
+                    <form action="{% url 'logout' %}" method="post" style="display:inline;">
+                        {% csrf_token %}
+                        <button type="submit" class="nav-btn nav-btn-outline">Logout</button>
+                    </form>
+                {% else %}
+                    <a href="{% url 'login' %}" class="nav-btn nav-btn-primary">Organizer Login</a>
+                {% endif %}
+            </nav>
+        </div>
+    </header>
+
+    <main class="main-content">
+        {% if messages %}
+            <div class="flash-messages">
+                {% for message in messages %}
+                    <div class="flash-alert alert-{{ message.tags }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="footer">
+        <p>Built for <strong>HackIndia 2026 (PS-01)</strong> — Powered by Django, SVG Deterministic Mandalas & AI Agents.</p>
+    </footer>
+
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

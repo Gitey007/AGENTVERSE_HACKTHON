@@ -43,7 +43,7 @@ Every hackathon distributes identical, dark-neon static PDFs that get lost in do
 
 ### Step 1: Open PowerShell / Terminal in the Project Directory
 ```powershell
-cd d:\AGENTVERSE_HACKTHON
+cd AGENTVERSE_HACKTHON
 ```
 
 ### Step 2: Create and Activate Virtual Environment
@@ -151,7 +151,7 @@ python manage.py test certificates
 ```
 **Expected Result:**
 ```text
-Ran 40 tests in ~50s
+Ran 44 tests in ~6s
 OK
 ```
 
@@ -180,7 +180,7 @@ OK
 │   ├── models.py                 # Event, Certificate, AgentRun, ImportBatch models
 │   ├── preview.py                # High-contrast Open Graph social preview generator
 │   ├── security.py               # HMAC-SHA256 ID generation & constant-time validation
-│   ├── tests.py                  # 40-test automated test suite
+│   ├── tests.py                  # 44-test automated test suite
 │   └── views.py                  # Organizer Hub, public certificate & verification views
 ├── demo_data/                    # Sample CSV files for evaluation
 ├── docs/                         # Submission documentation, screenshots & sample video
@@ -192,10 +192,16 @@ OK
 ├── frontend/                     # UI layer
 │   ├── static/                   # Fonts (Cinzel, Cormorant, Manrope, Noto Devanagari), CSS, JS
 │   └── templates/                # Responsive HTML5 templates with generative SVG mandalas
+├── .env.example                  # Example environment template (no secrets)
 ├── manage.py                     # Django management CLI
+├── Procfile                      # Gunicorn process command for cloud deployment
 ├── requirements.txt              # Production Python dependencies
 ├── requirements-dev.txt          # Developer testing packages
 ├── SECURITY.md                   # Detailed security policy and honest limitations
 └── seed_dev_data.py              # Single-command local dev and demo provisioning
 ```
-# AGENTVERSE_HACKTHON
+
+---
+
+## 🤝 Disclosure
+Built with AI-assisted development (Google Antigravity).

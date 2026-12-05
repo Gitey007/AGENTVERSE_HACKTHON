@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}Organizer Sign In — The Certificate Agent{% endblock %}
+{% block body_class %}page-auth{% endblock %}
+
+{% block content %}
+<div class="auth-wrapper">
+    <div class="auth-card">
+        <div class="auth-header">
+            <div class="auth-seal">🔒</div>
+            <h2>Organizer Sign In</h2>
+            <p>Access the certificate generator and CSV pipeline.</p>
+        </div>
+
+        {% if form.errors %}
+            <div class="flash-alert alert-error">
+                Invalid username or password. Please try again.
+            </div>
+        {% endif %}
+
+        <form method="post" class="auth-form">
+            {% csrf_token %}
+            <div class="form-group">
+                <label for="id_username">Username</label>
+                <input type="text" name="username" id="id_username" required autofocus placeholder="e.g. admin">
+            </div>
+
+            <div class="form-group">
+                <label for="id_password">Password</label>
+                <input type="password" name="password" id="id_password" required placeholder="Enter password">
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">Sign In to Dashboard</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

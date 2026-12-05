@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+
+{% block title %}Certificates Registry — The Certificate Agent{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 1240px;">
+    
+    <div class="dashboard-header" style="margin-top: 10px;">
+        <div>
+            <h1>Certificates Registry</h1>
+            <p class="subtitle">Search, filter, copy public verification links, or manage certificate revocations.</p>
+        </div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            {% if selected_event %}
+                <a href="{% url 'download_event_zip' selected_event %}" class="btn btn-outline" style="border-color: #F47B20; color: #F47B20;" title="Download PNGs & PDFs as ZIP archive">
+                    📦 Download Event ZIP (Max 25)
+                </a>
+            {% endif %}
+            <a href="{% url 'export_links_csv' %}{% if selected_event %}?event={{ selected_event }}{% endif %}" class="btn btn-outline">
+                📥 Download All Links as CSV
+            </a>
+            <a href="{% url 'csv_upload' %}" class="btn btn-primary">+ Issue New Batch</a>
+        </div>
+    </div>
+
+    <!-- Search & Filter Controls -->
+    <div class="card" style="margin-bottom: 20px; padding: 16px 20px;">
+        <form method="get" action="{% url 'certificates_list' %}" style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+            <div style="flex: 1; min-width: 240px;">
+                <input type="text" name="q" value="{{ search_query }}" placeholder="Search by participant name or ID (e.g. HI26-XXXX)..." class="form-input" style="width: 100%;">
+            </div>
+
+            <div>
+                <select name="event" class="form-input" onchange="this.form.submit()">
+                    <option value="">All Events</option>
+                    {% for ev in events %}
+                        <option value="{{ ev.id }}" {% if selected_event == ev.id %}selected{% endif %}>{{ ev.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <select name="tier" class="form-input" onchange="this.form.submit()">
+                    <option value="">All Tiers</option>
+                    <option value="Winner" {% if selected_tier == 'Winner' %}selected{% endif %}>Winner</option>
+                    <option value="Runner-up" {% if selected_tier == 'Runner-up' %}selected{% endif %}>Runner-up</option>
+                    <option value="Finalist" {% if selected_tier == 'Finalist' %}selected{% endif %}>Finalist</option>
+                    <option value="Participant" {% if selected_tier == 'Participant' %}selected{% endif %}>Participant</option>
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Filter</button>
+            {% if search_query or selected_event or selected_tier %}
+                <a href="{% url 'certificates_list' %}" class="btn btn-outline">Clear</a>
+            {% endif %}
+        </form>
+    </div>
+
+    <!-- Certificates Table -->
+    <div class="card">
+        {% if page_obj %}
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Verification ID</th>
+                            <th>Participant Name</th>
+                            <th>Email (Confidential)</th>
+                            <th>Tier & Rank</th>
+                            <th>Event</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cert in page_obj %}
+                            <tr>
+                                <td><code>{{ cert.verification_id }}</code></td>
+                                <td><strong>{{ cert.participant_name }}</strong></td>
+                                <td style="color: var(--text-muted); font-size: 0.9rem;">{{ cert.email|default:"-" }}</td>
+                                <td>
+                                    <span class="badge badge-{{ cert.tier|lower }}">{{ cert.tier }}</span>
+                                    {% if cert.rank %}<small>(#{{ cert.rank }})</small>{% endif %}
+                                </td>
+                                <td style="font-size: 0.9rem;">{{ cert.event.name }}</td>
+                                <td>
+                                    {% if cert.is_revoked %}
+                                        <span class="badge" style="background:#FFCDD2; color:#B71C1C;">REVOKED</span>
+                                    {% else %}
+                                        <span class="badge" style="background:#E8F5E9; color:#1B5E20;">ACTIVE</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                                        <a href="{% url 'public_certificate' cert.verification_id %}" class="btn-sm btn-outline" target="_blank" title="Open Public Certificate">View</a>
+                                        
+                                        <!-- Copy Links Buttons -->
+                                        <button type="button" class="btn-sm btn-outline" 
+                                                onclick="navigator.clipboard.writeText('{{ site_url }}/c/{{ cert.verification_id }}/'); alert('Copied certificate URL: {{ site_url }}/c/{{ cert.verification_id }}/');">
+                                            📋 Cert Link
+                                        </button>
+                                        <button type="button" class="btn-sm btn-outline" 
+                                                onclick="navigator.clipboard.writeText('{{ site_url }}/verify/{{ cert.verification_id }}/'); alert('Copied verify URL: {{ site_url }}/verify/{{ cert.verification_id }}/');">
+                                            🛡️ Verify Link
+                                        </button>
+
+                                        <!-- Revocation Toggle -->
+                                        <form method="post" action="{% url 'certificate_toggle_revocation' cert.id %}" style="display: inline;">
+                                            {% csrf_token %}
+                                            {% if cert.is_revoked %}
+                                                <button type="submit" class="btn-sm btn-outline" style="color: #1B5E20; border-color: #A5D6A7;" onclick="return confirm('Reinstate certificate {{ cert.verification_id }}?');">
+                                                    Reinstate
+                                                </button>
+                                            {% else %}
+                                                <button type="submit" class="btn-sm btn-outline" style="color: #B71C1C; border-color: #FFCDD2;" onclick="return confirm('Revoke certificate {{ cert.verification_id }}?');">
+                                                    Revoke
+                                                </button>
+                                            {% endif %}
+                                        </form>
+
+                                        <!-- Delete Record -->
+                                        <form method="post" action="{% url 'certificate_delete' cert.id %}" style="display: inline;">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn-sm btn-outline" style="color: #888;" onclick="return confirm('Permanently delete certificate {{ cert.verification_id }}?');">
+                                                🗑️
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            {% if page_obj.has_other_pages %}
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border-color);">
+                    <div>
+                        Showing page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }} ({{ total_count }} total certificates)
+                    </div>
+                    <div style="display: flex; gap: 6px;">
+                        {% if page_obj.has_previous %}
+                            <a href="?page={{ page_obj.previous_page_number }}{% if selected_event %}&event={{ selected_event }}{% endif %}{% if selected_tier %}&tier={{ selected_tier }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}" class="btn-sm btn-outline">&larr; Previous</a>
+                        {% endif %}
+                        {% if page_obj.has_next %}
+                            <a href="?page={{ page_obj.next_page_number }}{% if selected_event %}&event={{ selected_event }}{% endif %}{% if selected_tier %}&tier={{ selected_tier }}{% endif %}{% if search_query %}&q={{ search_query }}{% endif %}" class="btn-sm btn-outline">Next &rarr;</a>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endif %}
+
+        {% else %}
+            <p class="empty-state">No certificates match your query.</p>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}

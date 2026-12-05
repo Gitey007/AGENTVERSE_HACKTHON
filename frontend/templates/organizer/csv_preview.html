@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}CSV Validation Preview — The Certificate Agent{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 1200px;">
+    
+    <div class="dashboard-header" style="margin-top: 10px;">
+        <div>
+            <h1>CSV Validation Preview</h1>
+            <p class="subtitle">Event: <strong>{{ event_name }}</strong> · Review parsed rows before creating certificates.</p>
+        </div>
+        <div style="display: flex; gap: 10px;">
+            {% if result.error_count > 0 %}
+                <a href="{% url 'download_errors_csv' %}" class="btn btn-outline" style="border-color: #D32F2F; color: #D32F2F;">
+                    ⚠️ Download Errors Only ({{ result.error_count }})
+                </a>
+            {% endif %}
+            <a href="{% url 'csv_upload' %}" class="btn btn-outline">Upload Different File</a>
+        </div>
+    </div>
+
+    <!-- Validation Metrics Summary -->
+    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px;">
+        <div class="stat-box">
+            <span class="stat-number">{{ result.total_rows }}</span>
+            <span class="stat-label">Total Rows Parsed</span>
+        </div>
+        <div class="stat-box">
+            <span class="stat-number" style="color: var(--brand-green);">{{ result.valid_count }}</span>
+            <span class="stat-label">Ready (Valid)</span>
+        </div>
+        <div class="stat-box">
+            <span class="stat-number" style="color: #F57F17;">{{ result.warning_count }}</span>
+            <span class="stat-label">Warnings</span>
+        </div>
+        <div class="stat-box">
+            <span class="stat-number" style="color: #D32F2F;">{{ result.error_count }}</span>
+            <span class="stat-label">Errors</span>
+        </div>
+    </div>
+
+    {% if result.error_count > 0 %}
+        <div class="flash-alert alert-error" style="margin-bottom: 20px;">
+            ⚠️ <strong>{{ result.error_count }} row(s) contain errors</strong> and cannot be generated. You can download the errors-only CSV to fix them, or proceed with valid rows.
+        </div>
+    {% endif %}
+
+    <!-- Preview Table -->
+    <div class="card">
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Status</th>
+                        <th>Participant Name</th>
+                        <th>Raw Tier &rarr; Mapped</th>
+                        <th>Rank</th>
+                        <th>Email (Confidential)</th>
+                        <th>Project</th>
+                        <th>Validation Notes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in result.rows %}
+                        <tr style="{% if row.status == 'Error' %}background: #FFF5F5;{% elif row.status == 'Warning' %}background: #FFFDE7;{% endif %}">
+                            <td>{{ row.row_idx }}</td>
+                            <td>
+                                {% if row.status == 'OK' %}
+                                    <span class="badge" style="background:#E8F5E9; color:#1B5E20;">OK</span>
+                                {% elif row.status == 'Warning' %}
+                                    <span class="badge" style="background:#FFF9C4; color:#F57F17;">WARNING</span>
+                                {% else %}
+                                    <span class="badge" style="background:#FFCDD2; color:#B71C1C;">ERROR</span>
+                                {% endif %}
+                            </td>
+                            <td><strong>{{ row.name }}</strong></td>
+                            <td>
+                                <span style="color: var(--text-muted); text-decoration: line-through; font-size: 0.85rem;">{{ row.raw_tier }}</span>
+                                &rarr; <span class="badge badge-{{ row.mapped_tier|lower }}">{{ row.mapped_tier }}</span>
+                            </td>
+                            <td>{{ row.rank|default:"-" }}</td>
+                            <td style="color: var(--text-muted);">{{ row.email|default:"-" }}</td>
+                            <td>{{ row.project|default:"-" }}</td>
+                            <td style="font-size: 0.85rem; color: {% if row.status == 'Error' %}#D32F2F{% else %}var(--text-secondary){% endif %};">
+                                {{ row.reason }}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Confirmation Trigger -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--border-color);">
+            <div style="color: var(--text-secondary);">
+                Certificates will be issued with unique cryptographic HMAC verification IDs.
+            </div>
+            <form action="{% url 'csv_generate_confirm' %}" method="post">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-primary" style="padding: 12px 28px; font-size: 1.05rem;"
+                        onclick="return confirm('Confirm bulk generation for {{ result.valid_count|add:result.warning_count }} certificates?');">
+                    ✅ Confirm & Issue Certificates Now
+                </button>
+            </form>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

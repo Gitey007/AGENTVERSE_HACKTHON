@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}404 — Page or Certificate Not Found — The Certificate Agent{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 640px; margin: 60px auto; text-align: center;">
+    <div class="card" style="padding: 48px 32px; background: #FAF6EE; border: 2px solid #D8C7A5; box-shadow: 0 10px 30px rgba(44,36,24,0.08);">
+        <div style="font-size: 3.5rem; margin-bottom: 12px;">📜</div>
+        <span class="badge" style="background: rgba(184, 134, 11, 0.15); color: #8F681F; border: 1px solid #D8C7A5; font-size: 0.85rem; letter-spacing: 1px;">
+            ERROR 404 · NOT FOUND
+        </span>
+        <h1 style="font-family: var(--font-serif, 'Cinzel', serif); color: #2C2418; margin: 16px 0 8px; font-size: 1.8rem;">
+            Record or Page Not Found
+        </h1>
+        <p style="color: #6B5E4D; font-size: 0.95rem; line-height: 1.6; margin-bottom: 28px;">
+            The certificate, export, or page you requested could not be located on the HackIndia ledger. Please double-check the URL or verify your Certificate ID.
+        </p>
+        <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+            <a href="{% url 'public_verify_lookup' %}" class="btn btn-primary" style="padding: 10px 22px;">
+                🛡️ Verify Certificate ID
+            </a>
+            <a href="{% url 'organizer_dashboard' %}" class="btn btn-outline" style="padding: 10px 22px;">
+                ← Return to Hub
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

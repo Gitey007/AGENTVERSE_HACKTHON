@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+
+{% block title %}Verify Certificate — The Certificate Agent{% endblock %}
+{% block body_class %}page-verify{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="/static/css/certificate.css">
+<style>
+.verify-mandala-box {
+    width: 260px;
+    height: 260px;
+    margin: 20px auto;
+    background: #FAF5EB;
+    border: 2px dashed #D8C7A5;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    box-shadow: 0 6px 20px rgba(43, 33, 24, 0.08);
+    position: relative;
+    overflow: hidden;
+}
+.fingerprint-caption {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--brand-green);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+.verify-support-box {
+    margin-top: 24px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border-color);
+    font-size: 0.9rem;
+    color: var(--text-muted);
+}
+.verify-support-box a {
+    color: var(--brand-orange);
+    text-decoration: underline;
+    font-weight: 600;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container verify-container">
+    {% if lookup_mode %}
+        <div class="verify-card lookup-card">
+            <div class="verify-icon">🔍</div>
+            <h2>Verify Certificate ID</h2>
+            <p>Enter any HackIndia verification ID (e.g. <code>HI26-XXXX-YYYY</code>) to verify cryptographic authenticity.</p>
+            <form method="get" action="{% url 'public_verify_lookup' %}" class="verify-form">
+                <input type="text" name="id" placeholder="HI26-XXXX-YYYY" required autofocus class="verify-input">
+                <button type="submit" class="btn btn-primary">Check Authenticity</button>
+            </form>
+        </div>
+    {% else %}
+        <div class="verify-card result-card">
+            {% if status == "VERIFIED" %}
+                <div class="status-banner status-success">
+                    <span class="status-icon">✅</span>
+                    <div>
+                        <h3>AUTHENTIC & VERIFIED</h3>
+                        <p>Cryptographic HMAC checksum matches and official record is active on the HackIndia registry.</p>
+                    </div>
+                </div>
+
+                <!-- Deterministic Visual Fingerprint with Replaying Draw-in Animation -->
+                <div class="verify-mandala-preview">
+                    <div class="verify-mandala-box" id="verify-mandala" 
+                         data-seed="{{ cert.seed_hex }}" 
+                         data-tier="{{ cert.tier }}">
+                    </div>
+                    <div class="fingerprint-caption">
+                        <span>🌸</span> Visual fingerprint matches the certificate identity
+                    </div>
+                </div>
+
+                <div class="verified-details" style="margin-top: 20px;">
+                    <div class="detail-row">
+                        <span class="label">Verification ID</span>
+                        <span class="value"><code>{{ cert.id }}</code></span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="label">Recipient Name</span>
+                        <span class="value highlight-name">{{ cert.name }}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="label">Achievement Tier</span>
+                        <span class="value"><span class="badge badge-{{ cert.tier|lower }}">{{ cert.tier }}</span></span>
+                    </div>
+                    {% if cert.rank %}
+                    <div class="detail-row">
+                        <span class="label">Official Rank</span>
+                        <span class="value">Rank #{{ cert.rank }}</span>
+                    </div>
+                    {% endif %}
+                    <div class="detail-row">
+                        <span class="label">Event</span>
+                        <span class="value">{{ cert.event_name }}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="label">Conferment Date</span>
+                        <span class="value">{{ cert.event_date }}</span>
+                    </div>
+                </div>
+
+                <div class="verify-actions">
+                    <a href="{% url 'public_certificate' cert.id %}" class="btn btn-primary">View Full Certificate</a>
+                    <a href="{% url 'public_verify_lookup' %}" class="btn btn-outline">Check Another ID</a>
+                </div>
+
+            {% elif status == "REVOKED" %}
+                <div class="status-banner status-error">
+                    <span class="status-icon">🚫</span>
+                    <div>
+                        <h3>CERTIFICATE REVOKED</h3>
+                        <p>This certificate was officially <strong>revoked on {{ cert.revoked_at }}</strong>.</p>
+                    </div>
+                </div>
+
+                <div class="verified-details">
+                    <div class="detail-row">
+                        <span class="label">Verification ID</span>
+                        <span class="value"><code>{{ cert.id }}</code></span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="label">Recipient Name</span>
+                        <span class="value">{{ cert.name }}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="label">Revocation Reason</span>
+                        <span class="value" style="color: #D32F2F;">{{ cert.revocation_reason }}</span>
+                    </div>
+                </div>
+
+                <div class="verify-actions">
+                    <a href="{% url 'public_certificate' cert.id %}" class="btn btn-outline">View Certificate Record</a>
+                    <a href="{% url 'public_verify_lookup' %}" class="btn btn-outline">Check Another ID</a>
+                </div>
+
+            {% elif status == "INVALID_HASH" %}
+                <div class="status-banner status-error">
+                    <span class="status-icon">❌</span>
+                    <div>
+                        <h3>INVALID CERTIFICATE ID</h3>
+                        <p>The cryptographic HMAC checksum failed for ID: <code>{{ verification_id }}</code>. This ID is forged or malformed.</p>
+                    </div>
+                </div>
+                <div class="verify-actions">
+                    <a href="{% url 'public_verify_lookup' %}" class="btn btn-outline">Try Again</a>
+                </div>
+
+            {% else %}
+                <div class="status-banner status-warning">
+                    <span class="status-icon">⚠️</span>
+                    <div>
+                        <h3>NOT FOUND ON REGISTRY</h3>
+                        <p>The ID format is structurally valid, but no matching record exists in the HackIndia registry for <code>{{ verification_id }}</code>.</p>
+                    </div>
+                </div>
+                <div class="verify-actions">
+                    <a href="{% url 'public_verify_lookup' %}" class="btn btn-outline">Try Again</a>
+                </div>
+            {% endif %}
+
+            <!-- Support / Report Issue Mailto Link -->
+            <div class="verify-support-box">
+                Have a question about this record? 
+                <a href="mailto:support@hackindia.xyz?subject=Verification%20Inquiry%20for%20{{ verification_id|default:'' }}">
+                    Report an issue / Contact Organizers
+                </a>
+            </div>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="/static/js/mandala.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var vBox = document.getElementById('verify-mandala');
+    if (vBox && window.generateMandala) {
+        var seed = vBox.getAttribute('data-seed');
+        var tier = vBox.getAttribute('data-tier') || 'Winner';
+        var svg = window.generateMandala(seed, tier, vBox);
+        
+        // Replay drawing animation on the verify page mandala strokes
+        var paths = svg.querySelectorAll('path, circle');
+        paths.forEach(function(p, i) {
+            p.style.strokeDasharray = '1';
+            p.style.strokeDashoffset = '1';
+            p.animate([
+                { strokeDashoffset: 1 },
+                { strokeDashoffset: 0 }
+            ], {
+                duration: 900,
+                delay: i * 35,
+                fill: 'forwards',
+                easing: 'cubic-bezier(0.25, 1, 0.5, 1)'
+            });
+        });
+    }
+});
+</script>
+{% endblock %}

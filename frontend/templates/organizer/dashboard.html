@@ -1,0 +1,279 @@
+{% extends "base.html" %}
+
+{% block title %}Organizer Dashboard — The Certificate Agent{% endblock %}
+
+{% block content %}
+<div class="container dashboard-container">
+    <div class="dashboard-header">
+        <div>
+            <h1>Organizer Dashboard</h1>
+            <p class="subtitle">Manage hackathon events, upload participant CSVs, and trigger bulk generation.</p>
+        </div>
+        <div class="quick-stats">
+            <div class="stat-box">
+                <span class="stat-number">{{ total_certs }}</span>
+                <span class="stat-label">Total Issued</span>
+            </div>
+            <div class="stat-box">
+                <span class="stat-number">{{ events.count }}</span>
+                <span class="stat-label">Events</span>
+            </div>
+            <div class="stat-box">
+                <span class="stat-number" style="color: #D32F2F;">{{ revoked_count }}</span>
+                <span class="stat-label">Revoked</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pending CSV Import Batches (Survives server restarts, 24h validity) -->
+    {% if pending_batches %}
+    <div class="card" style="margin-bottom: 24px; padding: 20px 24px; border-left: 4px solid #F47B20; background: #FFFDF9;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+            <div>
+                <h3 style="margin: 0; color: var(--text-primary); display: flex; align-items: center; gap: 8px;">
+                    📋 Pending CSV Import Batches
+                    <span class="badge" style="background: rgba(244, 123, 32, 0.15); color: #E65100; font-size: 0.75rem;">
+                        {{ pending_batches|length }} in progress
+                    </span>
+                </h3>
+                <small style="color: var(--text-muted);">
+                    Batches survive server restarts and stay valid for 24 hours. Resume anytime or delete to start over.
+                </small>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="data-table" style="margin: 0;">
+                <thead>
+                    <tr>
+                        <th>Batch ID</th>
+                        <th>Event</th>
+                        <th>Uploaded</th>
+                        <th>Rows</th>
+                        <th>Validity Window</th>
+                        <th style="text-align: right;">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for b in pending_batches %}
+                    <tr>
+                        <td><strong>#{{ b.id }}</strong></td>
+                        <td>{{ b.event.name }}</td>
+                        <td>{{ b.created_at|date:"M d, H:i" }}</td>
+                        <td>{{ b.parsed_rows|length }} rows</td>
+                        <td>
+                            {% if b.is_expired %}
+                                <span class="badge" style="background: #FFCDD2; color: #B71C1C;">Expired</span>
+                            {% else %}
+                                <span class="badge" style="background: #E8F5E9; color: #2E7D32;">
+                                    ⏳ ~{{ b.time_remaining_hours }}h left
+                                </span>
+                            {% endif %}
+                        </td>
+                        <td style="text-align: right;">
+                            <div style="display: flex; gap: 8px; justify-content: flex-end; align-items: center;">
+                                {% if not b.is_expired %}
+                                    <a href="{% url 'ai_review' b.id %}" class="btn-sm btn-primary" style="padding: 6px 14px; text-decoration: none;">
+                                        ▶ Resume
+                                    </a>
+                                {% endif %}
+                                <form method="post" action="{% url 'delete_import_batch' b.id %}" onsubmit="return confirm('Delete pending batch #{{ b.id }}? This action cannot be undone.');" style="display: inline; margin: 0;">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn-sm btn-outline" style="border-color: #D32F2F; color: #D32F2F; padding: 5px 12px; cursor: pointer;">
+                                        Delete
+                                    </button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Organizer Action Cards -->
+    <div class="dashboard-grid">
+        <section class="card upload-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <h3>📂 Bulk CSV Generator</h3>
+                <a href="{% url 'download_sample_csv' %}" class="btn-sm btn-outline">📥 Download Sample CSV</a>
+            </div>
+            <p style="color: var(--text-secondary); margin-bottom: 16px;">
+                Upload your hackathon results CSV to clean names, assign tiers, and issue HMAC verification IDs.
+            </p>
+            <div style="text-align: center; padding: 24px 0;">
+                <a href="{% url 'csv_upload' %}" class="btn btn-primary" style="padding: 12px 24px; font-size: 1rem;">
+                    🚀 Start New CSV Import
+                </a>
+            </div>
+            <small style="color: var(--text-muted); display: block; text-align: center;">
+                Supported columns: <code>name</code>, <code>email</code>, <code>tier</code>, <code>rank</code>, <code>project</code>
+            </small>
+        </section>
+
+        <section class="card events-card">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                <h3>🏛️ Registered Events</h3>
+                <a href="{% url 'event_create' %}" class="btn-sm btn-primary">+ Create New Event</a>
+            </div>
+            {% if events %}
+                <ul class="event-list">
+                    {% for ev in events %}
+                        <li class="event-item">
+                            <div>
+                                <strong>{{ ev.name }}</strong>
+                                <div style="font-size: 0.85rem; color: var(--text-muted);">
+                                    {{ ev.date }} · {{ ev.organizer_name }} · {{ ev.certificates.count }} certificates
+                                </div>
+                            </div>
+                            <div style="display: flex; gap: 6px; align-items: center;">
+                                <a href="{% url 'download_event_zip' ev.id %}" class="btn-sm btn-outline" title="Download top 25 PNGs & PDFs as ZIP archive" style="border-color: #F47B20; color: #F47B20;">📦 ZIP</a>
+                                <a href="{% url 'event_edit' ev.id %}" class="btn-sm btn-outline">Edit</a>
+                                <a href="{% url 'certificates_list' %}?event={{ ev.id }}" class="btn-sm btn-outline">View Certs</a>
+                                <form method="post" action="{% url 'event_delete' ev.id %}" onsubmit="return confirm('Permanently delete event &quot;{{ ev.name }}&quot; and all its certificates?');" style="display: inline; margin: 0;">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn-sm btn-outline" style="border-color: #B71C1C; color: #B71C1C; cursor: pointer;">Delete</button>
+                                </form>
+                            </div>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="empty-state">No events created yet. Click above to create your first event.</p>
+            {% endif %}
+        </section>
+    </div>
+
+    <!-- Autonomous Agent Runs Activity (Phase 6) -->
+    <section class="card mt-4" style="border-left: 4px solid var(--brand-orange);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; flex-wrap: wrap; gap: 8px;">
+            <div>
+                <h3 style="margin: 0;">🤖 Recent Agent Runs</h3>
+                <small style="color: var(--text-muted);">
+                    Model: <code>{{ ai_model }}</code> · AI Status: 
+                    {% if ai_available %}
+                        <span style="color: var(--brand-green); font-weight: 600;">Active (Online)</span>
+                    {% else %}
+                        <span style="color: var(--text-muted); font-weight: 600;">Offline (Local Rule Engine)</span>
+                    {% endif %}
+                </small>
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                {% if archived_count > 0 %}
+                    <a href="?{% if show_archived %}archived=0{% else %}archived=1{% endif %}" class="btn-sm btn-outline" style="font-size: 0.8rem; border-color: #554D41; color: #FAF1DE; text-decoration: none;">
+                        {% if show_archived %}Hide Archived Runs{% else %}📁 Show Archived ({{ archived_count }}){% endif %}
+                    </a>
+                {% endif %}
+                <a href="{% url 'csv_upload' %}" class="btn-sm btn-primary">+ New Batch Run</a>
+            </div>
+        </div>
+
+        {% if recent_runs %}
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Run #</th>
+                            <th>Event</th>
+                            <th>Status</th>
+                            <th>Rows Cleaned</th>
+                            <th>Tokens</th>
+                            <th>Est. Cost</th>
+                            <th>Date</th>
+                            <th>Details</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in recent_runs %}
+                            <tr>
+                                <td><strong>#{{ r.id }}</strong></td>
+                                <td>{{ r.event.name }}</td>
+                                <td>
+                                    {% if r.status == 'completed' %}
+                                        <span class="badge" style="background:#E8F5E9; color:#1B5E20;">COMPLETED</span>
+                                    {% elif r.status == 'review' %}
+                                        <span class="badge" style="background:#FFF9C4; color:#F57F17;">AWAITING REVIEW</span>
+                                    {% elif r.status == 'archived' %}
+                                        <span class="badge" style="background:#ECEFF1; color:#546E7A;">ARCHIVED</span>
+                                    {% else %}
+                                        <span class="badge" style="background:#E3F2FD; color:#0D47A1;">{{ r.status|upper }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ r.cleaned_rows }} / {{ r.total_rows }}</td>
+                                <td>{{ r.total_tokens }}</td>
+                                <td>${{ r.estimated_cost_usd|floatformat:4 }}</td>
+                                <td style="font-size: 0.85rem; color: var(--text-muted);">{{ r.created_at|date:"M d, H:i" }}</td>
+                                <td>
+                                    {% if r.status == 'archived' or not r.latest_batch %}
+                                        <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                                            <span style="color: var(--text-muted); font-size: 0.78rem;">Archived (no review data)</span>
+                                            <a href="{% url 'agent_run_detail' r.id %}" class="btn-sm btn-outline" style="font-size: 0.75rem; padding: 2px 8px;">Audit</a>
+                                        </div>
+                                    {% elif r.latest_batch and r.latest_batch.status == 'pending_review' and not r.latest_batch.is_expired %}
+                                        <a href="{% url 'ai_review' r.latest_batch.id %}" class="btn-sm btn-primary">Review &rarr;</a>
+                                    {% else %}
+                                        <a href="{% url 'agent_run_detail' r.id %}" class="btn-sm btn-outline">Audit</a>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="empty-state">No agent runs recorded yet. Upload a CSV to trigger an autonomous agent pipeline.</p>
+        {% endif %}
+    </section>
+
+    <!-- Recent Certificates Table -->
+    <section class="card mt-4">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <h3>📜 Recent Certificates Issued</h3>
+            <a href="{% url 'certificates_list' %}" class="btn-sm btn-primary">View All ({{ total_certs }}) &rarr;</a>
+        </div>
+        {% if recent_certs %}
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Verification ID</th>
+                            <th>Participant</th>
+                            <th>Email (Internal)</th>
+                            <th>Tier</th>
+                            <th>Event</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cert in recent_certs %}
+                            <tr>
+                                <td><code>{{ cert.verification_id }}</code></td>
+                                <td><strong>{{ cert.participant_name }}</strong></td>
+                                <td style="color: var(--text-muted);">{{ cert.email|default:"-" }}</td>
+                                <td><span class="badge badge-{{ cert.tier|lower }}">{{ cert.tier }}</span></td>
+                                <td>{{ cert.event.name }}</td>
+                                <td>
+                                    {% if cert.is_revoked %}
+                                        <span class="badge" style="background:#FFCDD2; color:#B71C1C;">REVOKED</span>
+                                    {% else %}
+                                        <span class="badge" style="background:#E8F5E9; color:#1B5E20;">ACTIVE</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <a href="{% url 'public_certificate' cert.verification_id %}" class="btn-sm btn-outline" target="_blank">View</a>
+                                    <a href="{% url 'public_verify' cert.verification_id %}" class="btn-sm btn-outline" target="_blank">Verify</a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="empty-state">No certificates generated yet. Upload a CSV to issue certificates.</p>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

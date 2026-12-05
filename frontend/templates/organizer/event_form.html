@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}{% if event %}Edit Event{% else %}Create New Event{% endif %} — The Certificate Agent{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 680px;">
+    <div class="card" style="margin-top: 20px;">
+        <h2 style="font-family: var(--font-cinzel); margin-bottom: 8px;">
+            {% if event %}Edit Event: {{ event.name }}{% else %}🏛️ Setup New Hackathon Event{% endif %}
+        </h2>
+        <p style="color: var(--text-secondary); margin-bottom: 24px;">
+            Configure event details, signatories, and branding for certificate generation.
+        </p>
+
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+
+            <div class="form-group" style="margin-bottom: 16px;">
+                <label for="id_name"><strong>Event Name *</strong></label>
+                {{ form.name }}
+            </div>
+
+            <div class="form-group" style="margin-bottom: 16px;">
+                <label for="id_organizer_name"><strong>Organizer / Foundation *</strong></label>
+                {{ form.organizer_name }}
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px;">
+                <div class="form-group">
+                    <label for="id_date"><strong>Event Date *</strong></label>
+                    {{ form.date }}
+                </div>
+                <div class="form-group">
+                    <label for="id_location"><strong>Location (Optional)</strong></label>
+                    {{ form.location }}
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px;">
+                <div class="form-group">
+                    <label for="id_signatory_name"><strong>Signatory Name *</strong></label>
+                    {{ form.signatory_name }}
+                </div>
+                <div class="form-group">
+                    <label for="id_signatory_title"><strong>Signatory Title *</strong></label>
+                    {{ form.signatory_title }}
+                </div>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 16px;">
+                <label for="id_description"><strong>Event Description</strong></label>
+                {{ form.description }}
+            </div>
+
+            <div class="form-group" style="margin-bottom: 24px;">
+                <label for="id_logo"><strong>Event Logo (Optional, max 2MB)</strong></label>
+                {{ form.logo }}
+            </div>
+
+            <div style="display: flex; gap: 12px; justify-content: flex-end;">
+                <a href="{% url 'organizer_dashboard' %}" class="btn btn-outline">Cancel</a>
+                <button type="submit" class="btn btn-primary">Save Event Details</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

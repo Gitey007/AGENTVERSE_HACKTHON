@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}Upload CSV — The Certificate Agent{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 720px;">
+    <div class="card" style="margin-top: 20px;">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px;">
+            <div>
+                <h2 style="font-family: var(--font-cinzel); margin-bottom: 6px;">📂 Upload Hackathon CSV</h2>
+                <p style="color: var(--text-secondary);">
+                    Upload participant results. Certificates will NOT be created until you confirm the validation preview.
+                </p>
+            </div>
+            <a href="{% url 'download_sample_csv' %}" class="btn-sm btn-outline">📥 Sample CSV</a>
+        </div>
+
+        <form method="post" enctype="multipart/form-data" style="margin-top: 20px;">
+            {% csrf_token %}
+
+            <div class="form-group" style="margin-bottom: 20px;">
+                <label for="id_event"><strong>Target Event *</strong></label>
+                {{ form.event }}
+                <small style="color: var(--text-muted); display: block; margin-top: 4px;">
+                    Select which hackathon event these certificates belong to.
+                </small>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 24px;">
+                <label for="id_csv_file"><strong>Select CSV File (.csv, max 2 MB, max 1000 rows) *</strong></label>
+                <div style="border: 2px dashed var(--border-color); padding: 30px; text-align: center; border-radius: 8px; background: var(--paper-cream);">
+                    {{ form.csv_file }}
+                    <p style="color: var(--text-muted); margin-top: 10px; font-size: 0.9rem;">
+                        Encoded in UTF-8 or UTF-8 with BOM (compatible with Excel and Hindi/Devanagari text).
+                    </p>
+                </div>
+            </div>
+
+            <div style="background: #FDF9F0; border-left: 4px solid var(--brand-orange); padding: 14px 18px; margin-bottom: 24px; border-radius: 4px; font-size: 0.9rem;">
+                <strong>Validation Rules:</strong>
+                <ul style="margin-left: 20px; margin-top: 6px; color: var(--text-secondary);">
+                    <li><strong>name</strong>: Required (max 80 chars). Works with Indian names & Hindi script.</li>
+                    <li><strong>tier</strong>: Winner, 1st Runner-up, Finalist, Participant (common variants like "1st", "winner" auto-mapped).</li>
+                    <li><strong>rank</strong>: Optional positive integer (e.g. 1, 2, 3).</li>
+                    <li><strong>email</strong>: Optional valid email format. Kept strictly confidential.</li>
+                </ul>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 12px;">
+                <a href="{% url 'organizer_dashboard' %}" class="btn btn-outline">Cancel</a>
+                <button type="submit" class="btn btn-primary">Validate & Preview Records &rarr;</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

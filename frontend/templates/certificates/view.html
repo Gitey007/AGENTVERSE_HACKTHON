@@ -1,0 +1,375 @@
+{% extends "base.html" %}
+
+{% block title %}Certificate of Achievement — {{ cert.name }} — HackIndia 2026{% endblock %}
+{% block body_class %}page-certificate-view{% if request.GET.export == '1' or cert.is_export_mode %} export-mode{% endif %}{% endblock %}
+
+{% block extra_head %}
+<!-- Canonical Link -->
+<link rel="canonical" href="{{ cert.canonical_url }}">
+
+<!-- Open Graph & Social Share Preview Meta Tags (LinkedIn & Facebook) -->
+<meta property="og:site_name" content="The Certificate Agent — HackIndia 2026">
+<meta property="og:title" content="{{ cert.name }} — {{ cert.tier }} ({{ cert.event_name }})">
+<meta property="og:description" content="Verified certificate of achievement issued to {{ cert.name }} for HackIndia 2026. Verification ID: {{ cert.id }}.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="{{ cert.canonical_url }}">
+<meta property="og:image" content="{{ cert.preview_url }}">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+
+<!-- Twitter Card Meta Tags -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{ cert.name }} — {{ cert.tier }} — HackIndia 2026">
+<meta name="twitter:description" content="Verified certificate of achievement. Verification ID: {{ cert.id }}.">
+<meta name="twitter:image" content="{{ cert.preview_url }}">
+
+<!-- High-Priority Font Preload to prevent FOUT and eliminate render-blocking -->
+<link rel="preload" href="/static/fonts/font_1_8vIU7ww63mVu7gtR-kwKxNvkNOjw-jHgfY3lDQ.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/static/fonts/font_16_co3bmX5slCNuHLi8bLeY9MK7whWMhyjYqXtK.woff2" as="font" type="font/woff2" crossorigin>
+
+<!-- Local Self-Hosted Fonts for 100% Offline Fast Exports (Phase 5) -->
+<link rel="stylesheet" href="/static/css/fonts.css">
+
+{% if not cert.is_export_mode and request.GET.export != '1' %}
+<!-- Online Google Fonts Fallback for Web Browsers -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Manrope:wght@400;500;600;700;800&family=Noto+Serif+Devanagari:wght@500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+{% endif %}
+<link rel="stylesheet" href="/static/css/certificate.css">
+<link rel="stylesheet" href="/static/css/animation.css">
+
+<style>
+/* Revocation Banner on Certificate */
+.revocation-strip {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    background: #D32F2F;
+    color: #FFFFFF;
+    text-align: center;
+    padding: 10px 20px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    z-index: 100;
+    box-shadow: 0 4px 12px rgba(211, 47, 47, 0.4);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="cert-viewport-wrapper">
+    <div class="cert-action-bar">
+        <div class="id-tag">
+            Verification ID: <code>{{ cert.id }}</code>
+            {% if cert.is_revoked %}
+                <span class="badge" style="background:#FFCDD2; color:#B71C1C; margin-left:8px;">REVOKED</span>
+            {% endif %}
+        </div>
+        <div style="display: flex; gap: 10px; align-items: center;">
+            <button type="button" id="cert-replay-btn" class="btn-replay" title="Replay Animation Timeline">
+                ↺ Replay Animation
+            </button>
+            <a href="{% url 'public_verify' cert.id %}" class="btn btn-primary" target="_blank">
+                🛡️ Verify on Public Ledger
+            </a>
+        </div>
+    </div>
+
+    <!-- Scaled 16:9 Stage -->
+    <div class="cert-stage">
+        <!-- 1920x1080 Fixed Canvas -->
+        <div class="cert-canvas" id="certificate-canvas">
+            
+            {% if cert.is_revoked %}
+                <div class="revocation-strip">
+                    ⚠️ THIS CERTIFICATE WAS REVOKED ON {{ cert.revoked_at|upper }} — {{ cert.revocation_reason|upper }}
+                </div>
+            {% endif %}
+
+            <!-- Procedural SVG Paper Noise Grain (Pure SVG, zero image files) -->
+            <svg class="cert-noise-overlay" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+                <filter id="paper-noise">
+                    <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="4" stitchTiles="stitch"/>
+                    <feColorMatrix type="matrix" values="0 0 0 0 0.17   0 0 0 0 0.13   0 0 0 0 0.09  0 0 0 0.25 0"/>
+                </filter>
+                <rect width="100%" height="100%" filter="url(#paper-noise)"/>
+            </svg>
+
+            <!-- Double-line Ornamental Frame (Stroke-dashoffset Drawing Hook) -->
+            <div class="cert-frame" data-anim="border">
+                <svg class="cert-frame-svg" width="100%" height="100%" viewBox="0 0 1824 984" preserveAspectRatio="none">
+                    <rect class="border-outer" x="3" y="3" width="1818" height="978" rx="4" pathLength="1" fill="none" stroke="#D8C7A5" stroke-width="3"/>
+                    <rect class="border-inner" x="13" y="13" width="1798" height="958" rx="2" pathLength="1" fill="none" stroke="#BFAD88" stroke-width="1.5"/>
+                </svg>
+                <div class="cert-corner top-left"></div>
+                <div class="cert-corner top-right"></div>
+                <div class="cert-corner bottom-left"></div>
+                <div class="cert-corner bottom-right"></div>
+            </div>
+
+            <!-- Content Area (Split into Left ~58% and Right ~42%) -->
+            <div class="cert-content">
+                
+                <!-- LEFT COLUMN (~58%) -->
+                <div class="cert-left">
+                    <div>
+                        <!-- Brand Kicker -->
+                        <div class="cert-brand-kicker">
+                            <span class="kicker-badge">HACKINDIA</span>
+                            <span class="kicker-event">{{ cert.event_name }}</span>
+                        </div>
+
+                        <p class="cert-presents">Proudly Presented To</p>
+
+                        <!-- Hero Participant Name -->
+                        <div class="cert-name-wrapper" data-anim="name">
+                            <h1 class="cert-participant-name">{{ cert.name }}</h1>
+                            <div class="cert-name-underline"></div>
+                        </div>
+
+                        <!-- Achievement Copy -->
+                        <div class="cert-achievement-box">
+                            <p class="cert-achievement-line">
+                                For extraordinary technical achievement and securing the distinction of
+                                <strong class="cert-tier-strong tier-{{ cert.tier|lower }}" data-anim="tier">{{ cert.tier }}</strong>
+                                {% if cert.rank %}
+                                    <span class="cert-rank-text">(Rank #{{ cert.rank }})</span>
+                                {% endif %}
+                            </p>
+
+                            {% if cert.project %}
+                                <p class="cert-project-line">
+                                    Project Submission: <strong>{{ cert.project }}</strong>
+                                </p>
+                            {% endif %}
+
+                            {% if cert.accolade %}
+                                <p class="cert-accolade-text">
+                                    "{{ cert.accolade }}"
+                                </p>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Bottom Signatures & Event Meta -->
+                    <div class="cert-left-bottom">
+                        <div class="cert-meta-item">
+                            <span class="cert-meta-label">Date of Conferment</span>
+                            <span class="cert-meta-value">{{ cert.event_date }}</span>
+                        </div>
+
+                        <div class="cert-signature-line">
+                            <div class="signature-script">{{ cert.organizer_name }}</div>
+                            <div class="signature-title">Official Hackathon Jury</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RIGHT COLUMN (~42%) -->
+                <div class="cert-right">
+                    
+                    <!-- Generative Vector Mandala Container -->
+                    <div class="mandala-display-box" id="mandala-container" 
+                         data-seed="{{ cert.seed_hex }}" 
+                         data-tier="{{ cert.tier }}"
+                         data-anim="mandala">
+                        <!-- Populated dynamically by generateMandala(seedHex, tier) -->
+                    </div>
+
+                    <!-- Physical Stamp / Seal Badge (Overlapping lower-left edge of mandala) -->
+                    <div class="cert-seal-badge tier-{{ cert.tier|lower }}" data-anim="seal">
+                        <div class="cert-seal-inner">
+                            <div class="seal-stars">★★★★★</div>
+                            <div class="seal-tier-title">{{ cert.tier }}</div>
+                            {% if cert.rank %}
+                                <div class="seal-rank-pill" data-anim="rank" data-final-rank="{{ cert.rank }}">RANK #{{ cert.rank }}</div>
+                            {% else %}
+                                <div class="seal-rank-pill" data-anim="rank" data-final-rank="">HONOR</div>
+                            {% endif %}
+                            <div class="seal-event-sub">HACKINDIA 2026</div>
+                        </div>
+                    </div>
+
+                    <!-- High-Contrast QR Code Verification Card -->
+                    <div class="cert-qr-card" data-anim="qr">
+                        <div class="qr-image-wrapper">
+                            <img src="{{ cert.qr_code_uri }}" alt="QR Code to Verify Certificate" loading="eager">
+                        </div>
+                        <div class="qr-id-caption">{{ cert.id }}</div>
+                        <div class="qr-scan-note">Scan to Verify Authenticity</div>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- Gold-foil light sweep beam overlay -->
+            <div class="gold-sweep-container">
+                <div class="gold-sweep-beam beam-primary" id="gold-beam-primary"></div>
+                {% if cert.tier == 'Winner' %}
+                    <div class="gold-sweep-beam beam-sparkle" id="gold-beam-sparkle"></div>
+                {% endif %}
+            </div>
+
+            <!-- Seamless Video Loop Transition Fade (12.0s -> 12.6s fade to paper) -->
+            <div class="cert-loop-fade" id="cert-loop-fade"></div>
+
+        </div>
+    </div>
+
+    <!-- Export & Social Sharing Hub (Phase 5) -->
+    <div class="cert-sharing-hub" style="width: 100%; max-width: 1200px; margin-top: 24px;">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px;">
+            
+            <!-- Download Center Card -->
+            <div class="card" style="background: #23201C; border: 1px solid #3E3830; border-radius: 8px; padding: 22px; color: #E8E2D2;">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
+                    <h3 style="margin: 0; font-size: 1.15rem; color: #FAF1DE; font-family: var(--font-sans);">
+                        📥 Download Assets
+                    </h3>
+                    <span style="font-size: 0.75rem; background: #352E24; color: #F5D77A; padding: 3px 8px; border-radius: 4px; font-weight: 600;">
+                        100% Deterministic
+                    </span>
+                </div>
+                <p style="font-size: 0.85rem; color: #B0A795; margin-top: 0; margin-bottom: 16px;">
+                    Certified vector-grade exports rendered directly from the cryptographic SVG engine.
+                </p>
+
+                <div style="display: flex; flex-direction: column; gap: 10px;">
+                    <a href="{% url 'download_certificate_mp4' cert.id %}" class="btn-export-download" id="btn-download-mp4" style="background: linear-gradient(135deg, #F47B20, #D35400); color: #FFF; padding: 10px 16px; border-radius: 6px; text-decoration: none; font-weight: 700; font-size: 0.95rem; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 4px 14px rgba(244, 123, 32, 0.35);">
+                        <span>🎬 Download MP4 (Animated)</span>
+                        <span style="font-size: 0.75rem; background: rgba(0,0,0,0.25); padding: 2px 7px; border-radius: 4px;">720p · &lt; 3MB</span>
+                    </a>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                        <a href="{% url 'download_certificate_png' cert.id %}" class="btn-export-download" style="background: #2E2922; border: 1px solid #4D4336; color: #FAF1DE; padding: 9px 12px; border-radius: 6px; text-decoration: none; font-size: 0.85rem; font-weight: 600; text-align: center; display: block;">
+                            🖼️ PNG (1080p)
+                        </a>
+                        <a href="{% url 'download_certificate_pdf' cert.id %}" class="btn-export-download" style="background: #2E2922; border: 1px solid #4D4336; color: #FAF1DE; padding: 9px 12px; border-radius: 6px; text-decoration: none; font-size: 0.85rem; font-weight: 600; text-align: center; display: block;">
+                            📄 PDF (16:9 Vector)
+                        </a>
+                    </div>
+
+                    <button type="button" id="btn-copy-cert-link" style="background: transparent; border: 1px dashed #6E6250; color: #D5CBB9; padding: 8px 12px; border-radius: 6px; font-size: 0.85rem; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;">
+                        🔗 Copy Certificate URL
+                    </button>
+                </div>
+            </div>
+
+            <!-- LinkedIn & Social Promotion Card -->
+            <div class="card" style="background: #23201C; border: 1px solid #3E3830; border-radius: 8px; padding: 22px; color: #E8E2D2;">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
+                    <h3 style="margin: 0; font-size: 1.15rem; color: #FAF1DE; font-family: var(--font-sans);">
+                        💼 LinkedIn &amp; Social Sharing
+                    </h3>
+                    <span style="font-size: 0.75rem; background: #0A3A60; color: #70B5F9; padding: 3px 8px; border-radius: 4px; font-weight: 600;">
+                        Verified Credentials
+                    </span>
+                </div>
+                <p style="font-size: 0.85rem; color: #B0A795; margin-top: 0; margin-bottom: 16px;">
+                    Showcase your achievement to recruiters and peers on your official LinkedIn profile.
+                </p>
+
+                <div style="display: flex; flex-direction: column; gap: 10px;">
+                    <!-- Official Add to Profile Certification -->
+                    <a href="https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name={{ cert.tier|urlencode }}%20%E2%80%94%20{{ cert.event_name|urlencode }}&organizationName={{ cert.organizer_name|default:'HackIndia'|urlencode }}&issueYear=2026&issueMonth=11&certUrl={{ cert.canonical_url|urlencode }}&certId={{ cert.id|urlencode }}" 
+                       target="_blank" rel="noopener noreferrer" 
+                       style="background: #0A66C2; color: #FFF; padding: 10px 16px; border-radius: 6px; text-decoration: none; font-weight: 700; font-size: 0.95rem; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 4px 14px rgba(10, 102, 194, 0.35);">
+                        <span>🏅 Add to LinkedIn Profile</span>
+                        <span style="font-size: 0.75rem; background: rgba(0,0,0,0.25); padding: 2px 7px; border-radius: 4px;">Official Credential</span>
+                    </a>
+
+                    <!-- Share Post on LinkedIn -->
+                    <a href="https://www.linkedin.com/sharing/share-offsite/?url={{ cert.canonical_url|urlencode }}" 
+                       target="_blank" rel="noopener noreferrer" 
+                       style="background: #2E2922; border: 1px solid #4D4336; color: #FAF1DE; padding: 9px 12px; border-radius: 6px; text-decoration: none; font-size: 0.85rem; font-weight: 600; text-align: center; display: block;">
+                        📢 Share Post on LinkedIn Feed
+                    </a>
+
+                    <!-- Copy Caption Button -->
+                    <button type="button" id="btn-copy-caption" style="background: #1B4D2B; border: 1px solid #2B7A45; color: #A8F0BC; padding: 8px 12px; border-radius: 6px; font-size: 0.85rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;">
+                        📋 Copy Ready-to-Use Post Caption
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Video Sharing Helper Callout -->
+        <div style="margin-top: 16px; background: rgba(244, 123, 32, 0.08); border-left: 4px solid #F47B20; padding: 12px 18px; border-radius: 0 6px 6px 0; color: #E6DFC5; font-size: 0.85rem; line-height: 1.5;">
+            💡 <strong>Tip:</strong> Attach the downloaded video to your post for an animated version.
+        </div>
+        <div id="video-render-status" style="display:none; margin-top: 10px; padding: 10px 14px; border-radius: 6px; font-size: 0.85rem;"></div>
+    </div>
+</div>
+
+<!-- Pre-formatted LinkedIn Post Caption (Hidden template for copy) -->
+<textarea id="linkedin-caption-text" style="display:none;">🏆 Proud to share that I achieved {{ cert.tier }}{% if cert.rank %} (Rank #{{ cert.rank }}){% endif %} at {{ cert.event_name }}!
+
+💡 Project: {{ cert.project|default:"AI Innovation" }}
+🔗 Verified Certificate: {{ cert.canonical_url }}
+🛡️ Verification ID: {{ cert.id }}
+
+#HackIndia #HackIndia2026 #Hackathon #Innovation #Coding #TechAchievement</textarea>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    // 1. Copy Certificate Link
+    var copyLinkBtn = document.getElementById('btn-copy-cert-link');
+    if (copyLinkBtn) {
+        copyLinkBtn.addEventListener('click', function () {
+            var url = window.location.href.split('?')[0];
+            navigator.clipboard.writeText(url).then(function () {
+                var orig = copyLinkBtn.innerHTML;
+                copyLinkBtn.innerHTML = '✓ Link Copied to Clipboard!';
+                copyLinkBtn.style.color = '#76D275';
+                setTimeout(function () {
+                    copyLinkBtn.innerHTML = orig;
+                    copyLinkBtn.style.color = '#D5CBB9';
+                }, 2500);
+            });
+        });
+    }
+
+    // 2. Copy LinkedIn Post Caption
+    var copyCaptionBtn = document.getElementById('btn-copy-caption');
+    var captionEl = document.getElementById('linkedin-caption-text');
+    if (copyCaptionBtn && captionEl) {
+        copyCaptionBtn.addEventListener('click', function () {
+            navigator.clipboard.writeText(captionEl.value).then(function () {
+                var orig = copyCaptionBtn.innerHTML;
+                copyCaptionBtn.innerHTML = '✓ Caption Copied! Attach the downloaded video to your post.';
+                copyCaptionBtn.style.background = '#2E7D32';
+                setTimeout(function () {
+                    copyCaptionBtn.innerHTML = orig;
+                    copyCaptionBtn.style.background = '#1B4D2B';
+                }, 3500);
+            });
+        });
+    }
+
+    // 3. User Feedback for Video Download Generation
+    var mp4Btn = document.getElementById('btn-download-mp4');
+    var statusEl = document.getElementById('video-render-status');
+    if (mp4Btn && statusEl) {
+        mp4Btn.addEventListener('click', function () {
+            statusEl.style.display = 'block';
+            statusEl.style.background = 'rgba(244, 123, 32, 0.15)';
+            statusEl.style.border = '1px solid #F47B20';
+            statusEl.style.color = '#F5D77A';
+            statusEl.innerHTML = '⏳ Preparing video, this can take about a minute. Your download will start automatically once ready.';
+        });
+    }
+});
+</script>
+{% endblock %}
+
+{% block extra_js %}
+<script src="/static/js/mandala.js"></script>
+<script src="/static/js/certificate.js"></script>
+<script src="/static/js/animation.js"></script>
+{% endblock %}

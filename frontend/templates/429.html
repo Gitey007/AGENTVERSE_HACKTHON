@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}429 — Rate Limit Exceeded — The Certificate Agent{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 640px; margin: 60px auto; text-align: center;">
+    <div class="card" style="padding: 48px 32px; background: #FAF6EE; border: 2px solid #D8C7A5; box-shadow: 0 10px 30px rgba(44,36,24,0.08);">
+        <div style="font-size: 3.5rem; margin-bottom: 12px;">⏳</div>
+        <span class="badge" style="background: rgba(230, 81, 0, 0.12); color: #E65100; border: 1px solid #FFE082; font-size: 0.85rem; letter-spacing: 1px;">
+            ERROR 429 · TOO MANY REQUESTS
+        </span>
+        <h1 style="font-family: var(--font-serif, 'Cinzel', serif); color: #2C2418; margin: 16px 0 8px; font-size: 1.8rem;">
+            Slow Down a Moment
+        </h1>
+        <p style="color: #6B5E4D; font-size: 0.95rem; line-height: 1.6; margin-bottom: 28px;">
+            To ensure fair access and prevent abuse, requests from your IP have been temporarily throttled. Please wait 60 seconds before retrying.
+        </p>
+        <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+            <button onclick="window.location.reload();" class="btn btn-primary" style="padding: 10px 22px;">
+                🔄 Retry Now
+            </button>
+            <a href="{% url 'public_verify_lookup' %}" class="btn btn-outline" style="padding: 10px 22px;">
+                Public Verification
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

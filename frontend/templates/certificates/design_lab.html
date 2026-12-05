@@ -1,0 +1,358 @@
+{% extends "base.html" %}
+
+{% block title %}Design Lab — The Certificate Agent{% endblock %}
+{% block body_class %}page-design-lab{% endblock %}
+
+{% block extra_head %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Manrope:wght@400;500;600;700;800&family=Noto+Serif+Devanagari:wght@500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/css/certificate.css">
+
+<style>
+.lab-header {
+    background: #1F2421;
+    color: #FBF6EA;
+    padding: 30px;
+    border-radius: 8px;
+    margin-bottom: 40px;
+}
+.lab-header h1 {
+    font-family: var(--font-cinzel);
+    font-size: 2.2rem;
+    color: #F5D77A;
+    margin-bottom: 8px;
+}
+.lab-section {
+    margin-bottom: 60px;
+}
+.lab-section-title {
+    font-family: var(--font-cinzel);
+    font-size: 1.6rem;
+    border-bottom: 2px solid var(--cert-paper-border);
+    padding-bottom: 10px;
+    margin-bottom: 24px;
+    color: var(--text-primary);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.lab-badge {
+    background: var(--brand-orange);
+    color: white;
+    font-family: var(--font-sans);
+    font-size: 0.8rem;
+    padding: 4px 10px;
+    border-radius: 4px;
+    text-transform: uppercase;
+}
+
+/* Section A: 12 Mandala Diversity Grid */
+.mandala-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 20px;
+}
+.mandala-item-card {
+    background: #FFFDF9;
+    border: 1px solid var(--cert-paper-border);
+    border-radius: 8px;
+    padding: 16px;
+    text-align: center;
+    box-shadow: 0 4px 12px rgba(43, 33, 24, 0.05);
+}
+.mandala-thumb {
+    width: 180px;
+    height: 180px;
+    margin: 0 auto 12px auto;
+    background: #FAF6EA;
+    border-radius: 50%;
+    border: 1px solid #E2D7C8;
+    overflow: hidden;
+}
+.mandala-item-id {
+    font-family: var(--font-sans);
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--cert-ink-black);
+}
+.mandala-item-seed {
+    font-size: 0.75rem;
+    color: var(--cert-ink-subtle);
+    word-break: break-all;
+    margin-top: 4px;
+}
+
+/* Section B & C: Preview Stage Containers */
+.lab-cert-showcase {
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+}
+.lab-cert-entry {
+    background: #181614;
+    padding: 24px;
+    border-radius: 10px;
+}
+.lab-cert-meta {
+    color: #F5D77A;
+    font-family: var(--font-sans);
+    font-size: 1.05rem;
+    margin-bottom: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 1300px;">
+    
+    <div class="lab-header">
+        <h1>🎨 Design Lab (Debug & Verification)</h1>
+        <p>Real-time visual testing matrix for generative mandalas, tier variations, and extreme name typography.</p>
+    </div>
+
+    <!-- SECTION A: 12 Fake IDs Proving Uniqueness -->
+    <section class="lab-section">
+        <h2 class="lab-section-title">
+            <span>A. Generative Fingerprint Uniqueness (12 Distinct IDs)</span>
+            <span class="lab-badge">Deterministic PRNG</span>
+        </h2>
+        <p style="margin-bottom: 18px; color: var(--text-secondary);">
+            Every ID generates a SHA-256 seed on the server, which controls petal count (8–16), petal shapes (lotus, pointed, rounded), ring styles, and color variations. Same ID always yields the exact same mandala.
+        </p>
+        <div class="mandala-grid">
+            {% for item in mandala_samples %}
+                <div class="mandala-item-card">
+                    <div class="mandala-thumb" id="thumb-{{ forloop.counter }}" 
+                         data-seed="{{ item.seed_hex }}" 
+                         data-tier="{{ item.tier }}">
+                    </div>
+                    <div class="mandala-item-id"><code>{{ item.id }}</code></div>
+                    <div class="mandala-item-seed">Seed: {{ item.seed_hex|slice:":12" }}...</div>
+                </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <!-- SECTION B: The 4 Achievement Tiers -->
+    <section class="lab-section">
+        <h2 class="lab-section-title">
+            <span>B. Visual Richness Across 4 Tiers</span>
+            <span class="lab-badge">Winner · Runner-up · Finalist · Participant</span>
+        </h2>
+        <p style="margin-bottom: 18px; color: var(--text-secondary);">
+            Winner (6 layers + gold foil accents + gold stamp), Runner-up (5 layers), Finalist (4 layers), Participant (3 layers + green-silver stamp).
+        </p>
+
+        <div class="lab-cert-showcase">
+            {% for c in tiers_showcase %}
+                <div class="lab-cert-entry">
+                    <div class="lab-cert-meta">
+                        <strong>Tier: {{ c.tier }} {% if c.rank %}(Rank #{{ c.rank }}){% endif %}</strong>
+                        <span>Verification ID: {{ c.id }}</span>
+                    </div>
+
+                    <!-- 16:9 Scaled Certificate Stage -->
+                    <div class="cert-stage" style="height: 675px;">
+                        <div class="cert-canvas" style="transform: scale(0.625); transform-origin: top left;">
+                            
+                            <!-- Noise filter -->
+                            <svg class="cert-noise-overlay" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+                                <filter id="paper-noise-{{ forloop.counter }}">
+                                    <feTurbulence type="fractalNoise" baseFrequency="0.04" numOctaves="4" stitchTiles="stitch"/>
+                                    <feColorMatrix type="matrix" values="0 0 0 0 0.17 0 0 0 0 0.13 0 0 0 0 0.09 0 0 0 0.25 0"/>
+                                </filter>
+                                <rect width="100%" height="100%" filter="url(#paper-noise-{{ forloop.counter }})"/>
+                            </svg>
+
+                            <div class="cert-frame" data-anim="border">
+                                <div class="cert-frame-inner"></div>
+                                <div class="cert-corner top-left"></div>
+                                <div class="cert-corner top-right"></div>
+                                <div class="cert-corner bottom-left"></div>
+                                <div class="cert-corner bottom-right"></div>
+                            </div>
+
+                            <div class="cert-content">
+                                <div class="cert-left">
+                                    <div>
+                                        <div class="cert-brand-kicker">
+                                            <span class="kicker-badge">HACKINDIA</span>
+                                            <span class="kicker-event">{{ c.event_name }}</span>
+                                        </div>
+                                        <p class="cert-presents">Proudly Presented To</p>
+                                        <div class="cert-name-wrapper" data-anim="name">
+                                            <h1 class="cert-participant-name">{{ c.name }}</h1>
+                                            <div class="cert-name-underline"></div>
+                                        </div>
+                                        <div class="cert-achievement-box">
+                                            <p class="cert-achievement-line">
+                                                For extraordinary technical achievement and securing the distinction of
+                                                <strong class="cert-tier-strong tier-{{ c.tier|lower }}" data-anim="tier">{{ c.tier }}</strong>
+                                                {% if c.rank %}<span class="cert-rank-text">(Rank #{{ c.rank }})</span>{% endif %}
+                                            </p>
+                                            <p class="cert-project-line">Project Submission: <strong>{{ c.project }}</strong></p>
+                                            <p class="cert-accolade-text">"{{ c.accolade }}"</p>
+                                        </div>
+                                    </div>
+                                    <div class="cert-left-bottom">
+                                        <div class="cert-meta-item">
+                                            <span class="cert-meta-label">Date of Conferment</span>
+                                            <span class="cert-meta-value">{{ c.event_date }}</span>
+                                        </div>
+                                        <div class="cert-signature-line">
+                                            <div class="signature-script">{{ c.organizer_name }}</div>
+                                            <div class="signature-title">Official Hackathon Jury</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="cert-right">
+                                    <div class="mandala-display-box lab-mandala" 
+                                         data-seed="{{ c.seed_hex }}" 
+                                         data-tier="{{ c.tier }}"
+                                         data-anim="mandala">
+                                    </div>
+                                    <div class="cert-seal-badge tier-{{ c.tier|lower }}" data-anim="seal">
+                                        <div class="cert-seal-inner">
+                                            <div class="seal-stars">★★★★★</div>
+                                            <div class="seal-tier-title">{{ c.tier }}</div>
+                                            {% if c.rank %}
+                                                <div class="seal-rank-pill" data-anim="rank">RANK #{{ c.rank }}</div>
+                                            {% else %}
+                                                <div class="seal-rank-pill" data-anim="rank">HONOR</div>
+                                            {% endif %}
+                                            <div class="seal-event-sub">HACKINDIA 2026</div>
+                                        </div>
+                                    </div>
+                                    <div class="cert-qr-card" data-anim="qr">
+                                        <div class="qr-image-wrapper">
+                                            <img src="{{ c.qr_code_uri }}" alt="QR Code">
+                                        </div>
+                                        <div class="qr-id-caption">{{ c.id }}</div>
+                                        <div class="qr-scan-note">Scan to Verify Authenticity</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <!-- SECTION C: Extreme Name Typography Stress Test -->
+    <section class="lab-section">
+        <h2 class="lab-section-title">
+            <span>C. Extreme Name Typography Stress Test</span>
+            <span class="lab-badge">Long Names · Short Names · Hindi Devanagari</span>
+        </h2>
+
+        <div class="lab-cert-showcase">
+            {% for c in extreme_names_showcase %}
+                <div class="lab-cert-entry">
+                    <div class="lab-cert-meta">
+                        <strong>Test Case: {{ c.name }} ({{ c.name|length }} chars)</strong>
+                        <span>{{ c.accolade }}</span>
+                    </div>
+
+                    <div class="cert-stage" style="height: 675px;">
+                        <div class="cert-canvas" style="transform: scale(0.625); transform-origin: top left;">
+                            <div class="cert-frame" data-anim="border">
+                                <div class="cert-frame-inner"></div>
+                                <div class="cert-corner top-left"></div>
+                                <div class="cert-corner top-right"></div>
+                                <div class="cert-corner bottom-left"></div>
+                                <div class="cert-corner bottom-right"></div>
+                            </div>
+
+                            <div class="cert-content">
+                                <div class="cert-left">
+                                    <div>
+                                        <div class="cert-brand-kicker">
+                                            <span class="kicker-badge">HACKINDIA</span>
+                                            <span class="kicker-event">{{ c.event_name }}</span>
+                                        </div>
+                                        <p class="cert-presents">Proudly Presented To</p>
+                                        <div class="cert-name-wrapper" data-anim="name">
+                                            <h1 class="cert-participant-name {% if c.name|length > 36 %}extra-long-name{% elif c.name|length > 24 %}long-name{% endif %}">{{ c.name }}</h1>
+                                            <div class="cert-name-underline"></div>
+                                        </div>
+                                        <div class="cert-achievement-box">
+                                            <p class="cert-achievement-line">
+                                                For extraordinary technical achievement and securing the distinction of
+                                                <strong class="cert-tier-strong tier-{{ c.tier|lower }}" data-anim="tier">{{ c.tier }}</strong>
+                                                {% if c.rank %}<span class="cert-rank-text">(Rank #{{ c.rank }})</span>{% endif %}
+                                            </p>
+                                            <p class="cert-project-line">Project Submission: <strong>{{ c.project }}</strong></p>
+                                            <p class="cert-accolade-text">"{{ c.accolade }}"</p>
+                                        </div>
+                                    </div>
+                                    <div class="cert-left-bottom">
+                                        <div class="cert-meta-item">
+                                            <span class="cert-meta-label">Date of Conferment</span>
+                                            <span class="cert-meta-value">{{ c.event_date }}</span>
+                                        </div>
+                                        <div class="cert-signature-line">
+                                            <div class="signature-script">{{ c.organizer_name }}</div>
+                                            <div class="signature-title">Official Hackathon Jury</div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="cert-right">
+                                    <div class="mandala-display-box lab-mandala" 
+                                         data-seed="{{ c.seed_hex }}" 
+                                         data-tier="{{ c.tier }}"
+                                         data-anim="mandala">
+                                    </div>
+                                    <div class="cert-seal-badge tier-{{ c.tier|lower }}" data-anim="seal">
+                                        <div class="cert-seal-inner">
+                                            <div class="seal-stars">★★★★★</div>
+                                            <div class="seal-tier-title">{{ c.tier }}</div>
+                                            <div class="seal-rank-pill" data-anim="rank">{% if c.rank %}RANK #{{ c.rank }}{% else %}HONOR{% endif %}</div>
+                                            <div class="seal-event-sub">HACKINDIA 2026</div>
+                                        </div>
+                                    </div>
+                                    <div class="cert-qr-card" data-anim="qr">
+                                        <div class="qr-image-wrapper">
+                                            <img src="{{ c.qr_code_uri }}" alt="QR Code">
+                                        </div>
+                                        <div class="qr-id-caption">{{ c.id }}</div>
+                                        <div class="qr-scan-note">Scan to Verify Authenticity</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </section>
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="/static/js/mandala.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Mount all Section A thumbnails
+    document.querySelectorAll('.mandala-thumb').forEach(function(el) {
+        var seed = el.getAttribute('data-seed');
+        var tier = el.getAttribute('data-tier') || 'Participant';
+        window.generateMandala(seed, tier, el);
+    });
+
+    // Mount all showcase mandalas
+    document.querySelectorAll('.lab-mandala').forEach(function(el) {
+        var seed = el.getAttribute('data-seed');
+        var tier = el.getAttribute('data-tier') || 'Winner';
+        window.generateMandala(seed, tier, el);
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,552 @@
+/* ==========================================================================
+   The Certificate Agent — Master Certificate Stylesheet (Phase 1 Static)
+   Theme: Warm Cream/Ivory Paper, HackIndia Brand (Orange/Green), Gold-Foil
+   Target Dimensions: 1920x1080 (16:9) responsive canvas
+   ========================================================================== */
+
+:root {
+    /* Paper & Backgrounds */
+    --cert-paper-start: #FBF6EA;
+    --cert-paper-end: #F3EAD3;
+    --cert-paper-border: #D8C7A5;
+    --cert-double-border: #BFAD88;
+
+    /* Brand Colors */
+    --cert-orange: #F47B20;
+    --cert-green: #1B8A3E;
+    --cert-deep-green: #0F5B2A;
+    --cert-gold-start: #B8860B;
+    --cert-gold-mid: #F5D77A;
+    --cert-gold-end: #C9A227;
+
+    /* Text & Ink */
+    --cert-ink-black: #2B2118;
+    --cert-ink-muted: #5D5245;
+    --cert-ink-subtle: #877A6C;
+
+    /* Fonts */
+    --font-serif: 'Cormorant Garamond', 'Playfair Display', 'Noto Serif Devanagari', serif;
+    --font-sans: 'Manrope', 'Inter', -apple-system, sans-serif;
+    --font-cinzel: 'Cinzel', serif;
+}
+
+/* Outer viewport wrapper for centering and scaling the 16:9 canvas */
+.cert-viewport-wrapper {
+    width: 100%;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background: #181614;
+    padding: 24px;
+    box-sizing: border-box;
+}
+
+.cert-action-bar {
+    width: 100%;
+    max-width: 1200px;
+    margin-bottom: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.cert-action-bar .id-tag {
+    color: #E6DFC5;
+    font-family: var(--font-sans);
+    font-size: 0.95rem;
+}
+
+.cert-action-bar .id-tag code {
+    background: rgba(255, 255, 255, 0.12);
+    padding: 4px 10px;
+    border-radius: 4px;
+    color: #F5D77A;
+}
+
+/* Scaling container maintaining 16:9 aspect ratio */
+.cert-stage {
+    width: 100%;
+    max-width: 1200px;
+    aspect-ratio: 16 / 9;
+    position: relative;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5), 0 4px 16px rgba(0, 0, 0, 0.3);
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+/* Actual 1920x1080 Certificate Canvas (scaled via CSS or transform) */
+.cert-canvas {
+    width: 1920px;
+    height: 1080px;
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform-origin: top left;
+    box-sizing: border-box;
+    background: linear-gradient(135deg, var(--cert-paper-start) 0%, #FAF1DE 50%, var(--cert-paper-end) 100%);
+    color: var(--cert-ink-black);
+    font-family: var(--font-sans);
+    overflow: hidden;
+    user-select: none;
+}
+
+/* Subtle SVG Paper Noise Texture Overlay */
+.cert-noise-overlay {
+    position: absolute;
+    inset: 0;
+    opacity: 0.045;
+    pointer-events: none;
+    mix-blend-mode: multiply;
+    z-index: 1;
+}
+
+/* Double-line Ornamental Frame */
+.cert-frame {
+    position: absolute;
+    inset: 48px;
+    border: 3px solid var(--cert-paper-border);
+    border-radius: 4px;
+    pointer-events: none;
+    z-index: 2;
+}
+
+.cert-frame-inner {
+    position: absolute;
+    inset: 10px;
+    border: 1px solid var(--cert-double-border);
+}
+
+/* Ornamental Corners */
+.cert-corner {
+    position: absolute;
+    width: 36px;
+    height: 36px;
+    border: 3px solid var(--cert-gold-end);
+    pointer-events: none;
+}
+.cert-corner.top-left { top: -3px; left: -3px; border-right: none; border-bottom: none; }
+.cert-corner.top-right { top: -3px; right: -3px; border-left: none; border-bottom: none; }
+.cert-corner.bottom-left { bottom: -3px; left: -3px; border-right: none; border-top: none; }
+.cert-corner.bottom-right { bottom: -3px; right: -3px; border-left: none; border-top: none; }
+
+/* Main 16:9 Inner Layout Grid */
+.cert-content {
+    position: relative;
+    z-index: 3;
+    width: 100%;
+    height: 100%;
+    padding: 80px 100px;
+    box-sizing: border-box;
+    display: flex;
+}
+
+/* LEFT SIDE: Typography, Event Meta, Hero Recipient (~58%) */
+.cert-left {
+    flex: 0 0 58%;
+    max-width: 58%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding-right: 40px;
+    box-sizing: border-box;
+}
+
+/* Event Kicker Header */
+.cert-brand-kicker {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.kicker-badge {
+    background: linear-gradient(135deg, var(--cert-orange), var(--cert-green));
+    color: #FFFFFF;
+    font-weight: 800;
+    font-size: 1.15rem;
+    padding: 6px 14px;
+    border-radius: 4px;
+    letter-spacing: 1px;
+}
+
+.kicker-event {
+    font-family: var(--font-cinzel);
+    font-size: 1.35rem;
+    font-weight: 700;
+    color: var(--cert-deep-green);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+}
+
+.cert-presents {
+    font-family: var(--font-sans);
+    font-size: 1.25rem;
+    font-weight: 500;
+    color: var(--cert-ink-muted);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+}
+
+/* HERO PARTICIPANT NAME (Display Serif with Auto-shrink / Graceful Wrap) */
+.cert-name-wrapper {
+    margin: 8px 0 24px 0;
+    position: relative;
+}
+
+.cert-participant-name {
+    font-family: var(--font-serif);
+    font-size: 4.8rem;
+    line-height: 1.05;
+    font-weight: 700;
+    color: var(--cert-ink-black);
+    letter-spacing: -0.5px;
+    margin: 0;
+    word-break: break-word;
+    /* Subdued luxury text shadow */
+    text-shadow: 0 1px 2px rgba(43, 33, 24, 0.12);
+}
+
+/* Long name auto-shrink modifier */
+.cert-participant-name.long-name {
+    font-size: 3.4rem;
+}
+.cert-participant-name.extra-long-name {
+    font-size: 2.7rem;
+}
+
+.cert-name-underline {
+    width: 220px;
+    height: 4px;
+    margin-top: 14px;
+    background: linear-gradient(90deg, var(--cert-gold-start), var(--cert-gold-mid), transparent);
+    border-radius: 2px;
+}
+
+/* Achievement Copy & Accolade */
+.cert-achievement-box {
+    margin: 12px 0 24px 0;
+}
+
+.cert-achievement-line {
+    font-family: var(--font-serif);
+    font-size: 1.7rem;
+    line-height: 1.4;
+    color: var(--cert-ink-black);
+    margin-bottom: 8px;
+}
+
+.cert-tier-strong {
+    font-weight: 700;
+    color: var(--cert-orange);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.cert-tier-strong.tier-winner {
+    background: linear-gradient(135deg, #A77708, #D89F15);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    font-weight: 800;
+}
+.cert-tier-strong.tier-runner-up { color: var(--cert-green); }
+.cert-tier-strong.tier-finalist { color: #6A1B9A; }
+.cert-tier-strong.tier-participant { color: var(--cert-deep-green); }
+
+.cert-project-line {
+    font-family: var(--font-sans);
+    font-size: 1.15rem;
+    color: var(--cert-ink-muted);
+}
+.cert-project-line strong {
+    color: var(--cert-ink-black);
+}
+
+.cert-accolade-text {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-size: 1.3rem;
+    color: var(--cert-ink-muted);
+    margin-top: 10px;
+    line-height: 1.4;
+}
+
+/* Bottom Event Meta & Signatures */
+.cert-left-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-top: 1px solid var(--cert-paper-border);
+    padding-top: 24px;
+}
+
+.cert-meta-item {
+    display: flex;
+    flex-direction: column;
+}
+
+.cert-meta-label {
+    font-size: 0.85rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--cert-ink-subtle);
+    margin-bottom: 6px;
+}
+
+.cert-meta-value {
+    font-family: var(--font-cinzel);
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--cert-ink-black);
+}
+
+.cert-signature-line {
+    width: 240px;
+    text-align: center;
+}
+
+.signature-script {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 1.6rem;
+    color: var(--cert-deep-green);
+    border-bottom: 1.5px solid var(--cert-double-border);
+    padding-bottom: 6px;
+    margin-bottom: 6px;
+}
+
+.signature-title {
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--cert-ink-subtle);
+}
+
+/* RIGHT SIDE: Large Mandala, Seal, QR Card (~42%) */
+.cert-right {
+    flex: 0 0 42%;
+    max-width: 42%;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+
+/* Generative Mandala Container (Takes ~70% of canvas height) */
+.mandala-display-box {
+    width: 680px;
+    height: 680px;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-45%, -55%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 10;
+}
+
+.mandala-svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+/* Round Achievement Seal (Overlapping lower-left edge of Mandala) */
+.cert-seal-badge {
+    position: absolute;
+    bottom: 90px;
+    left: -40px;
+    width: 210px;
+    height: 210px;
+    border-radius: 50%;
+    z-index: 25;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    box-shadow: 0 12px 28px rgba(43, 33, 24, 0.22), inset 0 2px 6px rgba(255, 255, 255, 0.4);
+    box-sizing: border-box;
+    /* Scalloped physical stamp appearance */
+    background: radial-gradient(circle at 35% 35%, #FDE48C, var(--cert-gold-end) 70%, #996E06 100%);
+    border: 4px dashed #996E06;
+}
+
+.cert-seal-badge.tier-participant {
+    background: radial-gradient(circle at 35% 35%, #E8F5E9, #81C784 70%, #2E7D32 100%);
+    border: 4px dashed #1B5E20;
+}
+
+.cert-seal-inner {
+    width: 184px;
+    height: 184px;
+    border-radius: 50%;
+    border: 2px solid rgba(43, 33, 24, 0.25);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 12px;
+    box-sizing: border-box;
+    background: rgba(255, 255, 255, 0.15);
+    backdrop-filter: blur(1px);
+}
+
+.seal-stars {
+    font-size: 1.1rem;
+    letter-spacing: 3px;
+    color: #614603;
+    line-height: 1;
+    margin-bottom: 2px;
+}
+
+.seal-tier-title {
+    font-family: var(--font-cinzel);
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: #3B2A02;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    line-height: 1.1;
+}
+
+.seal-rank-pill {
+    margin-top: 6px;
+    background: #3B2A02;
+    color: #FDE48C;
+    font-size: 0.95rem;
+    font-weight: 800;
+    padding: 3px 12px;
+    border-radius: 999px;
+    letter-spacing: 0.5px;
+}
+
+.seal-event-sub {
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #523B04;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    margin-top: 4px;
+}
+
+/* Bottom-Right QR Card (High-contrast, White rounded card) */
+.cert-qr-card {
+    position: absolute;
+    bottom: 20px;
+    right: 0px;
+    background: #FFFFFF;
+    border: 1px solid var(--cert-paper-border);
+    border-radius: 12px;
+    padding: 14px 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-shadow: 0 8px 24px rgba(43, 33, 24, 0.12);
+    z-index: 20;
+}
+
+.qr-image-wrapper {
+    width: 140px;
+    height: 140px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.qr-image-wrapper img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    image-rendering: pixelated;
+}
+
+.qr-id-caption {
+    margin-top: 8px;
+    font-family: var(--font-sans);
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--cert-ink-black);
+}
+
+.qr-scan-note {
+    font-size: 0.7rem;
+    color: var(--cert-ink-subtle);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-top: 2px;
+}
+
+/* Seamless Video Loop Seam Fade (12.0s -> 12.6s gentle dissolve back to warm cream paper) */
+.cert-loop-fade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, var(--cert-paper-start) 0%, #FAF1DE 50%, var(--cert-paper-end) 100%);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 95;
+}
+
+/* ==========================================================================
+   Export Mode (100% Canvas, Zero Margins/Paddings for Playwright/Headless)
+   ========================================================================== */
+body.export-mode {
+    background: transparent !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+}
+
+body.export-mode .cert-viewport-wrapper {
+    padding: 0 !important;
+    margin: 0 !important;
+    background: transparent !important;
+    min-height: auto !important;
+    width: 100% !important;
+    height: 100% !important;
+    justify-content: flex-start !important;
+    align-items: flex-start !important;
+}
+
+body.export-mode .cert-action-bar {
+    display: none !important;
+}
+
+body.export-mode .cert-stage {
+    max-width: 100% !important;
+    width: 100% !important;
+    height: 100% !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    overflow: hidden !important;
+}
+
+/* ==========================================================================
+   Responsive Scaling Engine for Any Screen / Mobile (Down to 390px)
+   ========================================================================== */
+
+/* The stage stays 16:9 and scales smoothly */
+@media (max-width: 1240px) {
+    .cert-viewport-wrapper {
+        padding: 16px;
+    }
+}
+
+@media (max-width: 768px) {
+    .cert-viewport-wrapper {
+        padding: 8px;
+        justify-content: flex-start;
+    }
+    .cert-action-bar {
+        flex-direction: column;
+        gap: 10px;
+        align-items: stretch;
+        text-align: center;
+    }
+}

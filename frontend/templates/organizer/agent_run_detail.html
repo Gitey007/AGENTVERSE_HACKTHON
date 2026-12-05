@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block title %}Agent Run #{{ run.id }} Execution Detail — The Certificate Agent{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 1240px;">
+
+    <div class="dashboard-header" style="margin-top: 10px;">
+        <div>
+            <div style="display: flex; gap: 8px; align-items: center;">
+                <span class="badge" style="background: rgba(27, 138, 62, 0.15); color: #1B8A3E; border: 1px solid #1B8A3E;">
+                    ✓ {{ run.status|upper }}
+                </span>
+                <span style="color: var(--text-muted); font-size: 0.85rem;">Run ID: #{{ run.id }}</span>
+            </div>
+            <h1 style="margin-top: 6px;">Autonomous Agent Execution Summary</h1>
+            <p class="subtitle">Event: <strong>{{ event.name }}</strong> · Model: <code>{{ run.model_name }}</code> · {{ run.created_at|date:"M d, Y H:i" }}</p>
+        </div>
+        <div style="display: flex; gap: 10px;">
+            <a href="{% url 'certificates_list' %}?event={{ event.id }}" class="btn btn-primary">
+                📜 View Issued Certificates &rarr;
+            </a>
+            <a href="{% url 'download_event_zip' event.id %}" class="btn btn-outline" style="border-color: #F47B20; color: #F47B20;">
+                📦 Download All as ZIP
+            </a>
+        </div>
+    </div>
+
+    <!-- Agent Run Metrics Grid -->
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px;">
+        <div class="stat-box">
+            <span class="stat-number" style="color: #70B5F9;">{{ run.total_rows }}</span>
+            <span class="stat-label">Total Rows Input</span>
+        </div>
+        <div class="stat-box">
+            <span class="stat-number" style="color: var(--brand-green);">{{ run.cleaned_rows }}</span>
+            <span class="stat-label">Cleaned by Agent</span>
+        </div>
+        <div class="stat-box">
+            <span class="stat-number" style="color: #F5D77A;">{{ run.total_tokens }}</span>
+            <span class="stat-label">Total Tokens</span>
+        </div>
+        <div class="stat-box">
+            <span class="stat-number" style="color: #76D275;">${{ run.estimated_cost_usd|floatformat:5 }}</span>
+            <span class="stat-label">Estimated AI Cost (USD)</span>
+        </div>
+    </div>
+
+    <!-- Visual Step Timeline -->
+    <div class="card" style="margin-bottom: 24px; padding: 22px;">
+        <h3 style="margin-top: 0; margin-bottom: 16px;">⏱️ Step-by-Step Agent Execution Pipeline</h3>
+        
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+            {% for s in steps %}
+                <div style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: rgba(0,0,0,0.02); border-left: 4px solid {% if s.status == 'done' %}#2E7D32{% elif s.status == 'in_progress' %}#F47B20{% else %}#CCC{% endif %}; border-radius: 0 6px 6px 0;">
+                    <div>
+                        <strong style="color: {% if s.status == 'done' %}#1B5E20{% elif s.status == 'in_progress' %}#E65100{% else %}#666{% endif %};">
+                            {% if s.status == 'done' %}✓{% elif s.status == 'in_progress' %}⏳{% else %}○{% endif %} {{ s.name }}
+                        </strong>
+                        <div style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 2px;">{{ s.note }}</div>
+                    </div>
+                    {% if s.duration_s %}
+                        <span class="badge" style="background: #F0F0F0; color: #444; font-size: 0.75rem;">{{ s.duration_s }}s</span>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Audit Log of Changes Applied -->
+    <div class="card" style="margin-bottom: 24px; padding: 22px;">
+        <h3 style="margin-top: 0; margin-bottom: 14px;">📝 Audit Log of Applied Changes</h3>
+        <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0; margin-bottom: 16px;">
+            Complete audit trail showing what original CSV values were modified by the organizer and AI.
+        </p>
+
+        {% if changes %}
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Row #</th>
+                            <th>Original Input</th>
+                            <th>Final Applied Value</th>
+                            <th>Action Type</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in changes %}
+                            <tr>
+                                <td>{{ c.row_id }}</td>
+                                <td style="text-decoration: line-through; color: var(--text-muted);">
+                                    {{ c.old_name }}
+                                    {% if c.old_tier %}({{ c.old_tier }}){% endif %}
+                                </td>
+                                <td>
+                                    <strong style="color: var(--brand-green);">{{ c.new_name }}</strong>
+                                    {% if c.new_tier %}
+                                        <span class="badge badge-{{ c.new_tier|lower }}">{{ c.new_tier }}</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge" style="background: #E8F5E9; color: #1B5E20;">
+                                        {{ c.action|default:"accepted" }}
+                                    </span>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <p class="empty-state">No manual edits were required. All participant rows were verified clean.</p>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}

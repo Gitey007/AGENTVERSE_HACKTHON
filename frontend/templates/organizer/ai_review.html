@@ -1,0 +1,549 @@
+{% extends "base.html" %}
+
+{% block title %}AI Review &amp; Human Decision Gateway — The Certificate Agent{% endblock %}
+
+{% block content %}
+<div class="container" style="max-width: 1280px; margin-bottom: 60px;">
+
+    <!-- Agent Run & Batch Status Header -->
+    <div class="card" style="margin-top: 10px; margin-bottom: 24px; padding: 22px; background: #23201C; border: 1px solid #3E3830; color: #FAF1DE;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px;">
+            <div>
+                <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                    <span class="badge" style="background: rgba(244, 123, 32, 0.2); color: #F5D77A; border: 1px solid #F47B20; font-size: 0.8rem;">
+                        📁 Import Batch #{{ batch.id }}
+                    </span>
+                    {% if run %}
+                        <span class="badge" style="background: rgba(46, 125, 50, 0.2); color: #A8F0BC; border: 1px solid #2E7D32; font-size: 0.8rem;">
+                            🤖 Agent Run #{{ run.id }}
+                        </span>
+                    {% endif %}
+                    <span class="badge" style="background: #332D24; color: #FAF1DE; font-size: 0.8rem;">
+                        ⏳ Valid for ~{{ batch.time_remaining_hours }}h
+                    </span>
+                    <span id="autosave-status" style="font-size: 0.82rem; color: #76D275; margin-left: 6px; font-weight: 600;">
+                        ● All changes saved
+                    </span>
+                </div>
+                <h2 style="margin: 8px 0 0; color: #FAF1DE; font-family: var(--font-sans);">
+                    Human Review &amp; Decision Gateway
+                </h2>
+                <p style="margin: 4px 0 0; font-size: 0.85rem; color: #B0A795;">
+                    Event: <strong>{{ event.name }}</strong> · Model: <code>{{ ai_meta.model }}</code>
+                </p>
+            </div>
+
+            <!-- Agent Run Telemetry Pill -->
+            <div style="display: flex; gap: 14px; background: #181614; padding: 10px 16px; border-radius: 6px; border: 1px solid #332D24;">
+                <div>
+                    <span style="font-size: 0.7rem; color: #8A7E6B; display: block; text-transform: uppercase;">Total Tokens</span>
+                    <strong style="color: #F5D77A; font-size: 1.05rem;">{{ ai_meta.total_tokens }}</strong>
+                </div>
+                <div style="border-left: 1px solid #332D24; padding-left: 14px;">
+                    <span style="font-size: 0.7rem; color: #8A7E6B; display: block; text-transform: uppercase;">Est. Cost</span>
+                    <strong style="color: #76D275; font-size: 1.05rem;">${{ ai_meta.cost_usd|floatformat:5 }}</strong>
+                </div>
+                <div style="border-left: 1px solid #332D24; padding-left: 14px;">
+                    <span style="font-size: 0.7rem; color: #8A7E6B; display: block; text-transform: uppercase;">Total Rows</span>
+                    <strong style="color: #70B5F9; font-size: 1.05rem;">{{ suggestions|length }}</strong>
+                </div>
+            </div>
+        </div>
+
+        {% if run and run.steps_json %}
+        <!-- Visual Step Timeline -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-top: 14px;">
+            {% for step in run.steps_json %}
+                <div style="background: {% if step.status == 'done' %}rgba(46, 125, 50, 0.15){% elif step.status == 'in_progress' %}rgba(244, 123, 32, 0.18){% else %}rgba(255,255,255,0.03){% endif %}; border: 1px solid {% if step.status == 'done' %}#2E7D32{% elif step.status == 'in_progress' %}#F47B20{% else %}#443E34{% endif %}; padding: 10px 12px; border-radius: 6px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <strong style="font-size: 0.85rem; color: {% if step.status == 'done' %}#A8F0BC{% elif step.status == 'in_progress' %}#F5D77A{% else %}#8A7E6B{% endif %};">
+                            {% if step.status == 'done' %}✓{% elif step.status == 'in_progress' %}⏳{% else %}○{% endif %} {{ step.name }}
+                        </strong>
+                        {% if step.duration_s %}
+                            <span style="font-size: 0.7rem; color: #8A7E6B;">{{ step.duration_s }}s</span>
+                        {% endif %}
+                    </div>
+                    <small style="color: #B0A795; font-size: 0.72rem; display: block; margin-top: 4px;">{{ step.note }}</small>
+                </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Live Confirmation Summary Card -->
+    <div class="card" id="summary-card" style="margin-bottom: 20px; padding: 18px 24px; background: #FFFDF9; border: 1px solid #E8DFCE; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+        <div style="display: flex; gap: 24px; align-items: center; flex-wrap: wrap;">
+            <div>
+                <span style="font-size: 0.75rem; color: var(--text-muted); display: block; text-transform: uppercase;">Total Participants</span>
+                <strong style="font-size: 1.2rem; color: var(--text-primary);">{{ suggestions|length }}</strong>
+            </div>
+            <div style="border-left: 1px solid #E8DFCE; padding-left: 20px;">
+                <span style="font-size: 0.75rem; color: #1B5E20; display: block; text-transform: uppercase;">Will Be Issued</span>
+                <strong id="stat-issue-count" style="font-size: 1.2rem; color: #2E7D32;">{{ stats.issue }}</strong>
+            </div>
+            <div style="border-left: 1px solid #E8DFCE; padding-left: 20px;">
+                <span style="font-size: 0.75rem; color: #757575; display: block; text-transform: uppercase;">Skipped (Excluded)</span>
+                <strong id="stat-skip-count" style="font-size: 1.2rem; color: #616161;">{{ stats.skip }}</strong>
+            </div>
+            <div style="border-left: 1px solid #E8DFCE; padding-left: 20px;">
+                <span style="font-size: 0.75rem; color: #E65100; display: block; text-transform: uppercase;">Needs Decision</span>
+                <strong id="stat-unresolved-count" style="font-size: 1.2rem; color: {% if stats.needs_decision > 0 %}#D32F2F{% else %}#2E7D32{% endif %};">
+                    {{ stats.needs_decision }}
+                </strong>
+            </div>
+        </div>
+
+        <div id="unresolved-alert" style="{% if stats.needs_decision == 0 %}display: none;{% endif %} background: #FFF3E0; border: 1px solid #FFB74D; padding: 8px 14px; border-radius: 6px; font-size: 0.85rem; color: #E65100;">
+            ⚠️ <strong>Action Required:</strong> Make a choice for each flagged row before Confirm can be clicked.
+        </div>
+    </div>
+
+    <!-- Human Review Table Card -->
+    <div class="card" style="margin-bottom: 24px; padding: 22px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px;">
+            <div>
+                <h3 style="margin: 0;">AI Suggestions &amp; Audit Review</h3>
+                <p style="margin: 4px 0 0; font-size: 0.85rem; color: var(--text-muted);">
+                    Flagged rows require an explicit decision. Unflagged rows can be accepted with one click.
+                </p>
+                <p style="margin: 4px 0 0; font-size: 0.8rem; color: #8A7E6B;">
+                    🔒 <strong>Privacy &amp; Restart Protection:</strong> Emails are never sent to AI or logged. Decisions autosave instantly and survive server restarts.
+                </p>
+            </div>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                <button type="button" class="btn btn-outline" id="btn-accept-safe" style="border-color: #2E7D32; color: #2E7D32; font-weight: 600;" title="Accept suggestions ONLY for rows without flags">
+                    ⚡ Accept All Safe Suggestions
+                </button>
+                <button type="button" class="btn btn-outline" id="btn-skip-flagged" style="border-color: #757575; color: #424242;" title="Skip all currently flagged rows">
+                    ⏭️ Skip All Flagged
+                </button>
+                <button type="button" class="btn btn-outline" id="btn-reject-all" title="Keep original CSV values for all rows">
+                    Reject All (Keep Original)
+                </button>
+            </div>
+        </div>
+
+        <form method="post" action="{% url 'csv_generate_confirm_batch' batch.id %}" id="review-form">
+            {% csrf_token %}
+            <input type="hidden" name="batch_id" value="{{ batch.id }}">
+
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th style="width: 45px;">#</th>
+                            <th style="width: 220px;">Original Participant</th>
+                            <th style="width: 240px;">AI Suggested Value</th>
+                            <th style="width: 140px;">Canonical Tier</th>
+                            <th>Reasoning &amp; Flags</th>
+                            <th style="width: 320px;">Your Decision</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in suggestions %}
+                            {% with dec=decisions|default:item.row_id %}
+                            <tr id="row-{{ item.row_id }}" 
+                                class="review-row {% if item.flags %}row-flagged{% endif %}" 
+                                data-row-id="{{ item.row_id }}" 
+                                data-has-flags="{% if item.flags %}1{% else %}0{% endif %}"
+                                style="{% if item.flags %}background: #FFFDE7;{% endif %}">
+                                
+                                <td>{{ item.row_id }}</td>
+                                
+                                <td>
+                                    <strong>{{ item.original_name }}</strong>
+                                    {% if item.original_rank %}
+                                        <div style="font-size: 0.75rem; color: var(--text-muted);">Rank #{{ item.original_rank }}</div>
+                                    {% endif %}
+                                </td>
+
+                                <td>
+                                    {% if item.original_name != item.suggested_name %}
+                                        <span style="color: var(--brand-green); font-weight: 700;">{{ item.suggested_name }}</span>
+                                        <div style="font-size: 0.75rem; color: #1B8A3E;">✨ Casing/spacing cleaned</div>
+                                    {% else %}
+                                        <span style="color: var(--text-secondary);">{{ item.suggested_name }}</span>
+                                    {% endif %}
+
+                                    <!-- Inline Edit Fields Box -->
+                                    <div class="edit-field-box" id="edit-box-{{ item.row_id }}" style="display: none; margin-top: 8px; padding: 8px; background: #FFF8E1; border: 1px solid #FFE082; border-radius: 4px;">
+                                        <label style="font-size: 0.75rem; font-weight: 600; display: block; margin-bottom: 2px;">Custom Name:</label>
+                                        <input type="text" name="edit_name_{{ item.row_id }}" id="edit_name_{{ item.row_id }}" value="{{ item.suggested_name }}" class="form-input edit-name-input" style="font-size: 0.85rem; padding: 4px 8px; width: 100%; margin-bottom: 6px;">
+                                        
+                                        <label style="font-size: 0.75rem; font-weight: 600; display: block; margin-bottom: 2px;">Custom Tier:</label>
+                                        <select name="edit_tier_{{ item.row_id }}" id="edit_tier_{{ item.row_id }}" class="form-input edit-tier-select" style="font-size: 0.85rem; padding: 4px 8px; width: 100%;">
+                                            <option value="Winner" {% if item.suggested_tier == 'Winner' %}selected{% endif %}>Winner</option>
+                                            <option value="Runner-up" {% if item.suggested_tier == 'Runner-up' %}selected{% endif %}>Runner-up</option>
+                                            <option value="Finalist" {% if item.suggested_tier == 'Finalist' %}selected{% endif %}>Finalist</option>
+                                            <option value="Participant" {% if item.suggested_tier == 'Participant' %}selected{% endif %}>Participant</option>
+                                        </select>
+                                    </div>
+                                </td>
+
+                                <td>
+                                    <span class="badge badge-{{ item.suggested_tier|lower }}">{{ item.suggested_tier }}</span>
+                                    {% if item.original_tier != item.suggested_tier %}
+                                        <div style="font-size: 0.72rem; color: var(--text-muted); text-decoration: line-through;">
+                                            {{ item.original_tier }}
+                                        </div>
+                                    {% endif %}
+                                </td>
+
+                                <td>
+                                    <div style="font-size: 0.85rem;">{{ item.reason }}</div>
+
+                                    <!-- Badges & Flags -->
+                                    <div style="margin-top: 6px; display: flex; gap: 4px; flex-wrap: wrap;">
+                                        {% if item.already_issued or 'already_issued' in item.flags %}
+                                            <span class="badge" style="background: #EEEEEE; color: #424242; border: 1px solid #BDBDBD; font-size: 0.72rem;">
+                                                ℹ️ Already Issued in DB
+                                            </span>
+                                        {% endif %}
+
+                                        {% for f in item.flags %}
+                                            {% if f == 'prompt_injection_attempt' %}
+                                                <span class="badge" style="background: #FFCDD2; color: #B71C1C; font-size: 0.72rem;">
+                                                    ⚠️ Prompt Injection Attempt
+                                                </span>
+                                            {% elif f == 'invalid_email' %}
+                                                <span class="badge" style="background: #FFE0B2; color: #BF360C; border: 1px solid #FF8A65; font-size: 0.72rem;">
+                                                    ⚠️ Invalid Email Format
+                                                </span>
+                                            {% elif f != 'already_issued' %}
+                                                <span class="badge" style="background: #FFE082; color: #E65100; font-size: 0.72rem;">
+                                                    ⚠️ {{ f }}
+                                                </span>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </div>
+
+                                    <!-- Prompt Injection Escaped Neutralization Box -->
+                                    {% if 'prompt_injection_attempt' in item.flags %}
+                                        <div class="escaped-box" style="margin-top: 6px; padding: 6px 10px; background: #FFEBEE; border: 1px solid #EF5350; border-radius: 4px; color: #C62828; font-size: 0.78rem;">
+                                            <strong>⚠️ Neutralized adversarial text (omitted from certificate accolade):</strong>
+                                            <pre style="margin: 4px 0 0; white-space: pre-wrap; font-family: monospace; font-size: 0.75rem; background: #FFF; padding: 4px; border: 1px solid #FFCDD2; border-radius: 3px;"><code>{{ item.neutralized_text|default:item.original_name|escape }}</code></pre>
+                                        </div>
+                                    {% endif %}
+                                </td>
+
+                                <td>
+                                    <!-- Decisions Options (Accept, Reject, Edit, Skip) -->
+                                    <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                                        <label style="cursor: pointer; display: flex; align-items: center; gap: 4px; font-size: 0.82rem; font-weight: 600; color: #1B5E20;">
+                                            <input type="radio" name="action_{{ item.row_id }}" value="accept" class="decision-radio decision-accept" data-row="{{ item.row_id }}">
+                                            Accept
+                                        </label>
+                                        <label style="cursor: pointer; display: flex; align-items: center; gap: 4px; font-size: 0.82rem; font-weight: 600; color: #B71C1C;">
+                                            <input type="radio" name="action_{{ item.row_id }}" value="reject" class="decision-radio decision-reject" data-row="{{ item.row_id }}">
+                                            Reject
+                                        </label>
+                                        <label style="cursor: pointer; display: flex; align-items: center; gap: 4px; font-size: 0.82rem; font-weight: 600; color: #0A66C2;">
+                                            <input type="radio" name="action_{{ item.row_id }}" value="edit" class="decision-radio decision-edit" data-row="{{ item.row_id }}">
+                                            Edit
+                                        </label>
+                                        <label style="cursor: pointer; display: flex; align-items: center; gap: 4px; font-size: 0.82rem; font-weight: 600; color: #616161;">
+                                            <input type="radio" name="action_{{ item.row_id }}" value="skip" class="decision-radio decision-skip" data-row="{{ item.row_id }}">
+                                            Skip
+                                        </label>
+
+                                        <span id="badge-needs-decision-{{ item.row_id }}" class="badge badge-needs-decision" style="display: none; background: #FFE082; color: #E65100; font-size: 0.7rem;">
+                                            ⚠️ Needs decision
+                                        </span>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endwith %}
+                        {% empty %}
+                            <tr>
+                                <td colspan="6" class="empty-state">No rows to review.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Submit Gateway & Live Summary -->
+            <div style="margin-top: 24px; padding: 20px 24px; background: #FAF7F0; border: 1px solid #E8DFCE; border-radius: 8px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+                    <div>
+                        <div style="font-size: 0.95rem; font-weight: 600; color: var(--text-primary); margin-bottom: 4px;">
+                            Confirmation Summary:
+                        </div>
+                        <div style="font-size: 0.88rem; color: var(--text-secondary);">
+                            <span id="summary-text-issue"><strong>{{ stats.issue }}</strong> certificates will be issued</span> · 
+                            <span id="summary-text-skip"><strong>{{ stats.skip }}</strong> rows will be skipped</span>.
+                        </div>
+                    </div>
+
+                    <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+                        <a href="{% url 'csv_upload' %}" class="btn btn-outline">&larr; Cancel and Upload Different File</a>
+                        
+                        <button type="submit" class="btn btn-primary" id="btn-confirm-submit" style="font-size: 1rem; padding: 12px 26px;" disabled="disabled">
+                            ✨ Confirm &amp; Issue Certificates &rarr;
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+</div>
+
+<!-- Pass saved decisions from database as JSON safely -->
+{{ decisions|json_script:"initial-decisions-data" }}
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var rawDecisions = document.getElementById('initial-decisions-data');
+    var savedDecisions = rawDecisions ? JSON.parse(rawDecisions.textContent) : {};
+    var saveUrl = "{% url 'save_batch_decision' batch.id %}";
+    var csrfToken = document.querySelector('input[name="csrfmiddlewaretoken"]').value;
+    var confirmBtn = document.getElementById('btn-confirm-submit');
+    var autosaveStatus = document.getElementById('autosave-status');
+    var statIssueCount = document.getElementById('stat-issue-count');
+    var statSkipCount = document.getElementById('stat-skip-count');
+    var statUnresolvedCount = document.getElementById('stat-unresolved-count');
+    var unresolvedAlert = document.getElementById('unresolved-alert');
+    var summaryTextIssue = document.getElementById('summary-text-issue');
+    var summaryTextSkip = document.getElementById('summary-text-skip');
+
+    // 1. Pre-populate saved decisions from database
+    document.querySelectorAll('.review-row').forEach(function (row) {
+        var rowId = row.getAttribute('data-row-id');
+        var hasFlags = row.getAttribute('data-has-flags') === '1';
+        var dec = savedDecisions[rowId];
+        var action = dec ? dec.action : (hasFlags ? 'needs_decision' : 'accept');
+
+        if (action && action !== 'needs_decision') {
+            var targetRadio = row.querySelector('.decision-radio[value="' + action + '"]');
+            if (targetRadio) {
+                targetRadio.checked = true;
+            }
+            if (action === 'edit') {
+                var box = document.getElementById('edit-box-' + rowId);
+                if (box) box.style.display = 'block';
+                if (dec.custom_name) {
+                    var nameInp = document.getElementById('edit_name_' + rowId);
+                    if (nameInp) nameInp.value = dec.custom_name;
+                }
+                if (dec.custom_tier) {
+                    var tierSel = document.getElementById('edit_tier_' + rowId);
+                    if (tierSel) tierSel.value = dec.custom_tier;
+                }
+            }
+        }
+    });
+
+    // 2. Autosave function
+    function saveDecision(rowId, action, customName, customTier) {
+        if (autosaveStatus) {
+            autosaveStatus.innerText = '⏳ Saving...';
+            autosaveStatus.style.color = '#F47B20';
+        }
+        fetch(saveUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken
+            },
+            body: JSON.stringify({
+                row_id: rowId,
+                action: action,
+                custom_name: customName || '',
+                custom_tier: customTier || ''
+            })
+        })
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+            if (autosaveStatus) {
+                autosaveStatus.innerText = '● All changes saved';
+                autosaveStatus.style.color = '#76D275';
+            }
+        })
+        .catch(function (err) {
+            if (autosaveStatus) {
+                autosaveStatus.innerText = '⚠️ Save error';
+                autosaveStatus.style.color = '#D32F2F';
+            }
+        });
+    }
+
+    // 3. Update live counters and button states
+    function updateState() {
+        var totalIssue = 0;
+        var totalSkip = 0;
+        var totalUnresolved = 0;
+
+        document.querySelectorAll('.review-row').forEach(function (row) {
+            var rowId = row.getAttribute('data-row-id');
+            var hasFlags = row.getAttribute('data-has-flags') === '1';
+            var checkedRadio = row.querySelector('.decision-radio:checked');
+            var badgeNeeds = document.getElementById('badge-needs-decision-' + rowId);
+
+            if (!checkedRadio) {
+                if (hasFlags) {
+                    totalUnresolved++;
+                    if (badgeNeeds) badgeNeeds.style.display = 'inline-block';
+                }
+                return;
+            }
+
+            if (badgeNeeds) badgeNeeds.style.display = 'none';
+
+            var val = checkedRadio.value;
+            if (val === 'skip') {
+                totalSkip++;
+                row.style.opacity = '0.55';
+            } else if (val === 'accept' || val === 'reject' || val === 'edit') {
+                totalIssue++;
+                row.style.opacity = '1.0';
+            }
+        });
+
+        if (statIssueCount) statIssueCount.innerText = totalIssue;
+        if (statSkipCount) statSkipCount.innerText = totalSkip;
+        if (statUnresolvedCount) {
+            statUnresolvedCount.innerText = totalUnresolved;
+            statUnresolvedCount.style.color = totalUnresolved > 0 ? '#D32F2F' : '#2E7D32';
+        }
+        if (unresolvedAlert) {
+            unresolvedAlert.style.display = totalUnresolved > 0 ? 'block' : 'none';
+        }
+        if (summaryTextIssue) summaryTextIssue.innerHTML = '<strong>' + totalIssue + '</strong> certificates will be issued';
+        if (summaryTextSkip) summaryTextSkip.innerHTML = '<strong>' + totalSkip + '</strong> rows will be skipped';
+
+        // Enforce Confirm button enabled only if zero unresolved flagged rows
+        if (confirmBtn) {
+            if (totalUnresolved > 0) {
+                confirmBtn.setAttribute('disabled', 'disabled');
+                confirmBtn.innerText = '⚠️ Resolve Flagged Rows to Confirm (' + totalUnresolved + ' remaining)';
+                confirmBtn.style.cursor = 'not-allowed';
+                confirmBtn.style.opacity = '0.65';
+            } else {
+                confirmBtn.removeAttribute('disabled');
+                confirmBtn.innerText = '✨ Confirm & Issue ' + totalIssue + ' Certificates (' + totalSkip + ' Skipped) →';
+                confirmBtn.style.cursor = 'pointer';
+                confirmBtn.style.opacity = '1.0';
+            }
+        }
+    }
+
+    // 4. Decision radio button change events
+    document.querySelectorAll('.decision-radio').forEach(function (radio) {
+        radio.addEventListener('change', function () {
+            var rowId = this.getAttribute('data-row');
+            var val = this.value;
+            var box = document.getElementById('edit-box-' + rowId);
+            if (box) box.style.display = (val === 'edit') ? 'block' : 'none';
+
+            var customName = '';
+            var customTier = '';
+            if (val === 'edit') {
+                var nameInp = document.getElementById('edit_name_' + rowId);
+                var tierSel = document.getElementById('edit_tier_' + rowId);
+                if (nameInp) customName = nameInp.value;
+                if (tierSel) customTier = tierSel.value;
+            }
+
+            saveDecision(rowId, val, customName, customTier);
+            updateState();
+        });
+    });
+
+    // 5. Custom edit input change events
+    document.querySelectorAll('.edit-name-input, .edit-tier-select').forEach(function (el) {
+        el.addEventListener('input', function () {
+            var rowId = this.getAttribute('id').replace('edit_name_', '').replace('edit_tier_', '');
+            var nameInp = document.getElementById('edit_name_' + rowId);
+            var tierSel = document.getElementById('edit_tier_' + rowId);
+            saveDecision(rowId, 'edit', nameInp ? nameInp.value : '', tierSel ? tierSel.value : '');
+        });
+    });
+
+    // 6. Action: "Accept All Safe Suggestions" (TOUCHES ONLY ROWS WHERE data-has-flags == "0")
+    var acceptSafeBtn = document.getElementById('btn-accept-safe');
+    if (acceptSafeBtn) {
+        acceptSafeBtn.addEventListener('click', function () {
+            document.querySelectorAll('.review-row').forEach(function (row) {
+                var hasFlags = row.getAttribute('data-has-flags') === '1';
+                if (!hasFlags) {
+                    var radio = row.querySelector('.decision-accept');
+                    if (radio && !radio.checked) {
+                        radio.checked = true;
+                        var rowId = row.getAttribute('data-row-id');
+                        var box = document.getElementById('edit-box-' + rowId);
+                        if (box) box.style.display = 'none';
+                        saveDecision(rowId, 'accept', '', '');
+                    }
+                }
+            });
+            updateState();
+        });
+    }
+
+    // 7. Action: "Skip All Flagged"
+    var skipFlaggedBtn = document.getElementById('btn-skip-flagged');
+    if (skipFlaggedBtn) {
+        skipFlaggedBtn.addEventListener('click', function () {
+            document.querySelectorAll('.review-row').forEach(function (row) {
+                var hasFlags = row.getAttribute('data-has-flags') === '1';
+                if (hasFlags) {
+                    var radio = row.querySelector('.decision-skip');
+                    if (radio && !radio.checked) {
+                        radio.checked = true;
+                        var rowId = row.getAttribute('data-row-id');
+                        var box = document.getElementById('edit-box-' + rowId);
+                        if (box) box.style.display = 'none';
+                        saveDecision(rowId, 'skip', '', '');
+                    }
+                }
+            });
+            updateState();
+        });
+    }
+
+    // 8. Action: "Reject All (Keep Original)"
+    var rejectAllBtn = document.getElementById('btn-reject-all');
+    if (rejectAllBtn) {
+        rejectAllBtn.addEventListener('click', function () {
+            document.querySelectorAll('.review-row').forEach(function (row) {
+                var radio = row.querySelector('.decision-reject');
+                if (radio && !radio.checked) {
+                    radio.checked = true;
+                    var rowId = row.getAttribute('data-row-id');
+                    var box = document.getElementById('edit-box-' + rowId);
+                    if (box) box.style.display = 'none';
+                    saveDecision(rowId, 'reject', '', '');
+                }
+            });
+            updateState();
+        });
+    }
+
+    // 9. Form submit: Confirmation dialog & Double-click prevention
+    var form = document.getElementById('review-form');
+    if (form) {
+        form.addEventListener('submit', function (e) {
+            var totalIssue = parseInt(statIssueCount ? statIssueCount.innerText : '0', 10);
+            var totalSkip = parseInt(statSkipCount ? statSkipCount.innerText : '0', 10);
+            
+            var msg = "Are you sure you want to issue " + totalIssue + " certificates (" + totalSkip + " skipped) for event '{{ event.name }}'?";
+            if (!confirm(msg)) {
+                e.preventDefault();
+                return false;
+            }
+
+            // Disable submit button immediately to prevent double click
+            if (confirmBtn) {
+                confirmBtn.setAttribute('disabled', 'disabled');
+                confirmBtn.innerText = '⏳ Issuing certificates, please wait...';
+                confirmBtn.style.cursor = 'wait';
+            }
+        });
+    }
+
+    // Initial state calculation
+    updateState();
+});
+</script>
+{% endblock %}
